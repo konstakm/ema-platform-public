@@ -1,4 +1,4 @@
-import i18n from 'i18next';
+import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -7,29 +7,33 @@ import fi from '../locales/fi.json';
 
 const STORE_LANGUAGE_KEY = 'settings.lang';
 
+const deviceLanguage = (): 'fi' | 'en' => {
+  try {
+    const nav = typeof navigator !== 'undefined' ? navigator.language : '';
+    const loc = nav || Intl.DateTimeFormat().resolvedOptions().locale || 'en';
+    return loc.toLowerCase().startsWith('fi') ? 'fi' : 'en';
+  } catch {
+    return 'en';
+  }
+};
+
 const languageDetectorPlugin = {
   type: 'languageDetector' as const,
   async: true,
   init: () => {},
   detect: async function (callback: (lang: string) => void) {
     try {
-      await AsyncStorage.getItem(STORE_LANGUAGE_KEY).then((language) => {
-        if (language) {
-          return callback(language);
-        } else {
-          return callback('en');
-        }
-      });
-    } catch (error) {
-      console.log('Error reading language', error);
-      return callback('en');
+      const language = await AsyncStorage.getItem(STORE_LANGUAGE_KEY);
+      callback(language || deviceLanguage());
+    } catch {
+      callback(deviceLanguage());
     }
   },
   cacheUserLanguage: async function (language: string) {
     try {
       await AsyncStorage.setItem(STORE_LANGUAGE_KEY, language);
-    } catch (error) {
-      console.log('Error saving language', error);
+    } catch {
+      // ignore storage errors
     }
   },
 };
@@ -43,6 +47,7 @@ const resources = {
   },
 };
 
+const i18n = createInstance();
 i18n
   .use(initReactI18next)
   .use(languageDetectorPlugin)
@@ -55,11 +60,18 @@ i18n
     },
   });
 
-export const getLocalizedField = (item: any, lang: string, field: string) => {
-  if (lang === 'en' || !item?.translations || !item.translations[lang] || !item.translations[lang][field]) {
-    return item?.[field] || '';
+export const getLocalizedField = (
+  item: Record<string, unknown> | null | undefined,
+  lang: string,
+  field: string
+): string => {
+  if (!item) return '';
+  const translations = item.translations as Record<string, Record<string, string>> | undefined;
+  if (lang === 'en' || !translations?.[lang]?.[field]) {
+    const val = item[field];
+    return typeof val === 'string' ? val : '';
   }
-  return item.translations[lang][field];
+  return translations[lang][field];
 };
 
 export default i18n;

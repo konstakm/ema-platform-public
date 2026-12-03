@@ -62,13 +62,26 @@ supabase functions deploy push-scheduler --no-verify-jwt
 Optionally create a secret API key named `scheduler` (Settings → API Keys);
 the function uses it, or the project's default secret key.
 
-Run the scheduler every five minutes (SQL editor):
+The function refuses public (publishable/anon) keys, so the cron job must
+present a private caller secret. Generate one (`openssl rand -hex 32`), set it
+as a function secret and store the same value in Supabase Vault:
+
+```bash
+supabase secrets set PUSH_SCHEDULER_SECRET=<random secret>
+```
+
+Then run the scheduler every five minutes (SQL editor):
 
 ```sql
+select vault.create_secret('<same random secret>', 'push_scheduler_secret');
+
 select cron.schedule('invoke-push-scheduler', '*/5 * * * *', $$
   select net.http_post(
     url := 'https://<your-project-ref>.supabase.co/functions/v1/push-scheduler',
-    headers := '{"Content-Type": "application/json", "apikey": "<your publishable key>"}'::jsonb,
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'apikey', (select decrypted_secret from vault.decrypted_secrets
+                 where name = 'push_scheduler_secret')),
     body := '{}'::jsonb)
 $$);
 ```

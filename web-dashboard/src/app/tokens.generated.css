@@ -1,0 +1,166 @@
+/* GENERATED from design-tokens/tokens.json by scripts/build-tokens.mjs — do not edit. */
+:root {
+  --primitive-sage-500: #8BA66B;
+  --primitive-sage-600: #6E8B4E;
+  --primitive-sage-700: #46632E;
+  --primitive-sage-200: #C5D2B5;
+  --primitive-sage-100: #E2E9DA;
+  --primitive-alabaster: #EEF1EA;
+  --primitive-obsidian: #0F0F0F;
+  --primitive-charcoal: #222620;
+  --primitive-white: #FFFFFF;
+  --primitive-terracotta: #C44D31;
+  --primitive-terracotta-deep: #A83B21;
+  --primitive-sage-300: #B8CE9B;
+  --primitive-sage-400: #7A985B;
+  --primitive-sage-550: #5B7C44;
+  --primitive-sage-650: #4B6B36;
+  --primitive-sage-800: #3A5727;
+  --primitive-ink-muted: #555E50;
+  --primitive-line: #DDE3D6;
+  --primitive-mist: #F6F8F3;
+
+  --background: var(--primitive-alabaster);
+  --background-elevated: #F6F8F3;
+  --backdrop: #DCE4D3;
+  --foreground: var(--primitive-obsidian);
+  --foreground-secondary: #4A5246;
+  --foreground-muted: #555E50;
+  --foreground-subtle: #66705F;
+  --primary: var(--primitive-obsidian);
+  --primary-hover: #272B25;
+  --primary-foreground: #FFFFFF;
+  --on-warm: #FFFFFF;
+  --checkbox-surface: #FFFFFF;
+  --checkbox-tick: #FFFFFF;
+  --accent-sage: var(--primitive-sage-500);
+  --accent-sage-deep: var(--primitive-sage-700);
+  --accent-sage-hero: #3F5A2B;
+  --accent-sage-soft: var(--primitive-sage-200);
+  --accent-sage-subtle: var(--primitive-sage-100);
+  --accent-warm: var(--primitive-terracotta);
+  --accent-warm-deep: var(--primitive-terracotta-deep);
+  --accent-warm-text: var(--primitive-terracotta-deep);
+  --accent-warm-bg: #FCEEE9;
+  --surface: var(--primitive-white);
+  --surface-muted: #F6F8F3;
+  --surface-border: #DDE3D6;
+  --surface-border-strong: #C5D2B5;
+  --danger: #C53030;
+  --danger-bg: #FEE2E2;
+  --warning: #B45309;
+  --warning-bg: #FEF3C7;
+  --success: #3F6228;
+  --success-bg: #E3EED8;
+  --info: #6D28D9;
+  --info-bg: #EDE9FE;
+  --shadow-ink: #1A2414;
+  --frame: #AEBE9E;
+  --frame-edge: #B4C4A6;
+  --plot-tint: #EEF4E8;
+  --chrome-bg: rgba(238, 241, 234, 0.84);
+  --sheet-scrim: rgba(15, 18, 14, 0.44);
+  --dock-solid: #161A14;
+  --dock-bg-top: rgba(24, 28, 22, 0.76);
+  --dock-bg-bottom: rgba(12, 14, 11, 0.70);
+  --dock-border: rgba(255, 255, 255, 0.18);
+  --dock-pill: rgba(255, 255, 255, 0.19);
+  --dock-text: rgba(255, 255, 255, 0.66);
+  --dock-text-active: #FFFFFF;
+
+  --font-display: 'Red Hat Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Red Hat Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Red Hat Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-xl: 1.75rem; /* 28px */
+  --radius-lg: 1.5rem; /* 24px */
+  --radius-control: 1.125rem; /* 18px */
+  --radius-md: 0.875rem; /* 14px */
+  --radius-sm: 0.5rem; /* 8px */
+  --radius-full: 9999px;
+
+  --space-1: 0.25rem; /* 4px */
+  --space-2: 0.5rem; /* 8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px */
+  --space-7: 1.75rem; /* 28px */
+  --space-8: 2rem; /* 32px */
+  --space-10: 2.5rem; /* 40px */
+  --space-12: 3rem; /* 48px */
+
+  --text-xs: max(0.75rem, 12px);
+  --text-sm: 0.85rem;
+  --text-md: 0.95rem;
+  --text-base: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.45rem;
+  --text-2xl: 1.85rem;
+  --text-3xl: 2.35rem;
+
+  --chart-1: #0F0F0F;
+  --chart-2: #2B6CB0;
+  --chart-3: #C44D31;
+  --chart-4: #46632E;
+  --chart-5: #6B46C1;
+
+  --gradient-hero: radial-gradient(circle at 82% 20%, var(--primitive-sage-300) 0%, color-mix(in srgb, var(--primitive-sage-300) 0%, transparent) 48%), radial-gradient(circle at 18% 85%, var(--primitive-sage-800) 0%, color-mix(in srgb, var(--primitive-sage-800) 0%, transparent) 58%), linear-gradient(135deg, var(--primitive-sage-650) 0%, var(--primitive-sage-400) 55%, var(--primitive-sage-500) 100%);
+
+  --shadow-xs: 0 1px 2px rgba(15, 15, 15, 0.03);
+  --shadow-sm: 0 4px 14px rgba(24, 34, 18, 0.04);
+  --shadow: 0 10px 30px rgba(24, 34, 18, 0.06);
+  --shadow-lg: 0 20px 48px rgba(24, 34, 18, 0.10);
+}
+
+[data-theme='dark'] {
+  --background: #121611;
+  --background-elevated: #181E16;
+  --backdrop: #0E120D;
+  --foreground: #F2F5EE;
+  --foreground-secondary: #C3CDBC;
+  --foreground-muted: #A7B2A0;
+  --foreground-subtle: #98A491;
+  --primary: #F2F5EE;
+  --primary-hover: #DCE4D4;
+  --primary-foreground: #0F0F0F;
+  --checkbox-tick: #0F0F0F;
+  --accent-sage: #8BA66B;
+  --accent-sage-deep: #B5CE97;
+  --accent-sage-hero: #2F4620;
+  --accent-sage-soft: #2A3624;
+  --accent-sage-subtle: #222B1D;
+  --accent-warm: #C65136;
+  --accent-warm-deep: #9F3A22;
+  --accent-warm-text: #F29B83;
+  --accent-warm-bg: rgba(212, 91, 62, 0.18);
+  --surface: #1A2018;
+  --surface-muted: #22291F;
+  --surface-border: #2C3628;
+  --surface-border-strong: #3E4D38;
+  --danger: #F87171;
+  --danger-bg: rgba(239, 68, 68, 0.16);
+  --warning: #FBBF24;
+  --warning-bg: rgba(245, 158, 11, 0.16);
+  --success: #A3BE82;
+  --success-bg: rgba(139, 166, 107, 0.18);
+  --info: #C4B5FD;
+  --info-bg: rgba(139, 92, 246, 0.18);
+  --shadow-ink: #000000;
+  --frame: #0A0D09;
+  --frame-edge: #0E120D;
+  --plot-tint: #20281D;
+  --chrome-bg: rgba(18, 22, 17, 0.86);
+  --sheet-scrim: rgba(0, 0, 0, 0.64);
+  --dock-solid: #1A2018;
+  --dock-bg-top: rgba(44, 54, 41, 0.62);
+  --dock-bg-bottom: rgba(18, 22, 17, 0.56);
+  --dock-border: rgba(255, 255, 255, 0.16);
+  --dock-pill: rgba(242, 245, 238, 0.17);
+  --dock-text: rgba(242, 245, 238, 0.64);
+  --dock-text-active: #F2F5EE;
+
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.48);
+}

@@ -1,41 +1,82 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Platform } from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-
+import { Text } from '../components/AppText';
+import { PressableScale } from '../components/PressableScale';
+import { TopScrollFade } from '../components/TopScrollFade';
 import { PRIVACY_TEXTS } from '../constants/privacyTexts';
 import { studyText, textsForClinicCode, textsForOwnStudy } from '../utils/studyTexts';
+import { BRAND } from '../constants/brand';
+import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function PrivacyScreen() {
   const router = useRouter();
-  const { i18n } = useTranslation();
-  
+  const insets = useSafeAreaInsets();
+  const { t, i18n } = useTranslation();
+  const { colors } = useTenantTheme();
+
   const { clinicCode } = useLocalSearchParams<{ clinicCode?: string }>();
   const currentLang = i18n.language === 'en' ? 'EN' : 'FI';
   const builtIn = PRIVACY_TEXTS[currentLang];
-  // Before sign-in the study comes from the clinic code; afterwards from the
-  // participant's own row. Built-in texts where the study has set none.
   const [studyTexts, setStudyTexts] = useState<Awaited<ReturnType<typeof textsForOwnStudy>>>({});
+
   useEffect(() => {
-    (clinicCode ? textsForClinicCode(clinicCode) : textsForOwnStudy()).then(setStudyTexts).catch(() => {});
+    (clinicCode ? textsForClinicCode(clinicCode) : textsForOwnStudy())
+      .then(setStudyTexts)
+      .catch(() => {});
   }, [clinicCode]);
+
   const lang = currentLang.toLowerCase();
-  const t = {
+  const copy = {
     title: studyText(studyTexts, lang, 'privacy_title', builtIn.title),
     body: studyText(studyTexts, lang, 'privacy_body', builtIn.body),
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{t.title}</Text>
-        <TouchableOpacity style={styles.closeButton} onPress={() => router.back()}>
-          <MaterialIcons name="close" size={28} color="#0f172a" />
-        </TouchableOpacity>
-      </View>
-      <ScrollView style={styles.scrollContainer} contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.body}>{t.body}</Text>
+    <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      <TopScrollFade />
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: Math.max(insets.top, 20) + 12,
+            paddingBottom: Math.max(insets.bottom, 24) + 20,
+          },
+        ]}
+      >
+        <View style={styles.header}>
+          <Text style={[styles.headerTitle, { color: colors.ink }]}>{copy.title}</Text>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t('survey.close')}
+            onPress={() => router.back()}
+            contentStyle={[
+              styles.closePill,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.closePillText, { color: colors.inkSecondary }]}>
+              {t('survey.close')}
+            </Text>
+          </PressableScale>
+        </View>
+
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <Text style={[styles.body, { color: colors.inkSecondary }]}>{copy.body}</Text>
+        </View>
       </ScrollView>
     </View>
   );
@@ -44,39 +85,43 @@ export default function PrivacyScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+  },
+  scrollContent: {
+    paddingHorizontal: BRAND.space[5],
+    gap: BRAND.space[4],
   },
   header: {
-    paddingTop: Platform.OS === 'ios' ? 60 : 40,
-    paddingHorizontal: 20,
-    paddingBottom: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
-    zIndex: 10,
+    gap: BRAND.space[3],
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#0f172a',
-  },
-  closeButton: {
-    padding: 8,
-    marginRight: -8,
-  },
-  scrollContainer: {
     flex: 1,
+    fontSize: 24,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
-  scrollContent: {
-    padding: 24,
-    paddingBottom: 60,
+  closePill: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: BRAND.radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closePillText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  card: {
+    borderRadius: BRAND.radius.card,
+    padding: BRAND.space[6],
+    borderWidth: 1,
   },
   body: {
-    fontSize: 15,
-    color: '#334155',
-    lineHeight: 24,
+    fontSize: 14.5,
+    lineHeight: 23,
   },
 });

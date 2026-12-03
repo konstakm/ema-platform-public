@@ -2,11 +2,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  margin-bottom: var(--space-8);
 }
 
 .title {
-  font-size: 2rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   margin: 0;
 }
@@ -15,7 +15,7 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow);
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 }
 
 .table {
@@ -26,14 +26,14 @@
 
 .table th,
 .table td {
-  padding: 1rem 1.5rem;
+  padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--surface-border);
 }
 
 .table th {
   background-color: var(--surface);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--foreground);
   text-transform: uppercase;
   letter-spacing: 0.05em;

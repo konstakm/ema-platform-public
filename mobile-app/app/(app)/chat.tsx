@@ -1,171 +1,398 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  View,
+} from 'react-native';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { MaterialIcons } from '@expo/vector-icons';
-import { supabase } from '../../utils/supabase';
-import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
+import { Text, TextInput } from '../../components/AppText';
+import { LeaveStudySheet } from '../../components/LeaveStudySheet';
+import { PressableScale } from '../../components/PressableScale';
+import { useToast } from '../../components/SwipeToast';
+import { TopScrollFade } from '../../components/TopScrollFade';
+import { supabase } from '../../utils/supabase';
+import { formatTime, localeFor } from '../../utils/format';
+import { BRAND } from '../../constants/brand';
+import { useTenantTheme } from '../../constants/ThemeContext';
+import { DimmedContent } from '../../constants/motion';
 
 export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
   const [inputText, setInputText] = useState('');
+  const [focused, setFocused] = useState(false);
   const [participantId, setParticipantId] = useState<string | null>(null);
+  const [participantCode, setParticipantCode] = useState<string | null>(null);
+  const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
+
   const flatListRef = useRef<FlatList>(null);
-  const router = useRouter();
-  const { t } = useTranslation();
+  const inputRef = useRef<any>(null);
+  const initialIdsRef = useRef<Set<string>>(new Set());
+
+  const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const { colors } = useTenantTheme();
+  const { showToast } = useToast();
+  const reduced = useReducedMotion();
 
   useEffect(() => {
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
     async function loadChat() {
-      const pId = await AsyncStorage.getItem('participant_id');
+      const [pId, pCode] = await Promise.all([
+        AsyncStorage.getItem('participant_id'),
+        AsyncStorage.getItem('participant_code'),
+      ]);
+      if (!active) return;
       setParticipantId(pId);
+      setParticipantCode(pCode);
       if (!pId) return;
 
-      // 1. Fetch History
       const { data } = await supabase
         .from('chat_messages')
         .select('*')
         .eq('participant_id', pId)
         .order('created_at', { ascending: true });
-        
-      if (data) setMessages(data);
 
-      // 2. Subscribe to realtime inserts
-      const channel = supabase
+      if (active && data) {
+        initialIdsRef.current = new Set(data.map((m: any) => m.id));
+        setMessages(data);
+      }
+
+      channel = supabase
         .channel(`mobile_chat_${pId}`)
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `participant_id=eq.${pId}` },
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'chat_messages',
+            filter: `participant_id=eq.${pId}`,
+          },
           (payload) => {
-            setMessages(prev => [...prev, payload.new]);
+            setMessages((prev) =>
+              prev.some((m) => m.id === payload.new.id) ? prev : [...prev, payload.new]
+            );
           }
         )
         .subscribe();
-
-      return () => { supabase.removeChannel(channel); };
     }
     loadChat();
+
+    return () => {
+      active = false;
+      if (channel) supabase.removeChannel(channel);
+    };
   }, []);
 
-  const insets = useSafeAreaInsets();
-
   const sendMessage = async () => {
-    if (!inputText.trim() || !participantId) return;
-    
-    const text = inputText;
+    const trimmed = inputText.trim();
+    if (!trimmed || !participantId) return;
+
     setInputText('');
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    
-    await supabase.from('chat_messages').insert([{
-      participant_id: participantId,
-      sender_type: 'participant',
-      text: text
-    }]);
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .insert([
+        {
+          participant_id: participantId,
+          sender_type: 'participant',
+          text: trimmed,
+        },
+      ])
+      .select()
+      .single();
+
+    if (error) {
+      setInputText(trimmed);
+      console.error('Failed to send chat message:', error);
+      return;
+    }
+
+    if (data) {
+      setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
+      showToast(t('chat.sent_toast'));
+      inputRef.current?.focus?.();
+    }
   };
 
   const renderMessage = ({ item }: { item: any }) => {
     const isMe = item.sender_type === 'participant';
+    const isNew = !initialIdsRef.current.has(item.id);
+    const date = new Date(item.created_at);
+    const today = new Date();
+    const isToday =
+      date.getDate() === today.getDate() &&
+      date.getMonth() === today.getMonth() &&
+      date.getFullYear() === today.getFullYear();
+
+    const formattedTime = isToday
+      ? formatTime(date, i18n.language)
+      : date.toLocaleString(localeFor(i18n.language), {
+          day: 'numeric',
+          month: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+
     return (
-      <View style={[styles.msgWrapper, isMe ? styles.msgRight : styles.msgLeft]}>
-        <View style={[styles.msgBubble, isMe ? styles.msgBubbleMe : styles.msgBubbleThem]}>
-          <Text style={[styles.msgText, isMe ? styles.msgTextMe : styles.msgTextThem]}>{item.text}</Text>
+      <Animated.View
+        entering={isNew && !reduced ? FadeInDown.duration(200) : undefined}
+        style={[styles.msgWrapper, isMe ? styles.msgRight : styles.msgLeft]}
+      >
+        <View
+          style={[
+            styles.msgBubble,
+            isMe
+              ? [styles.msgBubbleMe, { backgroundColor: colors.ink }]
+              : [
+                  styles.msgBubbleThem,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ],
+          ]}
+        >
+          <Text
+            style={[
+              styles.msgText,
+              { color: isMe ? colors.onPrimary : colors.ink },
+            ]}
+          >
+            {item.text}
+          </Text>
         </View>
-        <Text style={styles.timeText}>
-          {(() => {
-            const date = new Date(item.created_at);
-            const today = new Date();
-            const isToday = date.getDate() === today.getDate() && 
-                            date.getMonth() === today.getMonth() && 
-                            date.getFullYear() === today.getFullYear();
-            
-            if (isToday) {
-              return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            } else {
-              return date.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-            }
-          })()}
+        <Text
+          style={[
+            styles.timeText,
+            {
+              color: colors.inkMuted,
+              alignSelf: isMe ? 'flex-end' : 'flex-start',
+              fontVariant: ['tabular-nums'],
+            },
+          ]}
+        >
+          {formattedTime}
         </Text>
-      </View>
+      </Animated.View>
     );
   };
 
+  const canSend = Boolean(inputText.trim());
+
   return (
-    <>
-      <Stack.Screen 
-        options={{
-          title: t('chat.title'),
-          headerShown: true,
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => router.back()} style={{ marginLeft: -8, padding: 8 }}>
-              <MaterialIcons name="arrow-back-ios" size={24} color="#4f46e5" />
-            </TouchableOpacity>
-          )
-        }} 
-      />
-      <KeyboardAvoidingView 
-        style={[styles.container, { paddingBottom: 0 }]} 
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-      >
-      <FlatList
-        ref={flatListRef}
-        data={messages}
-        keyExtractor={item => item.id}
-        renderItem={renderMessage}
-        contentContainerStyle={[styles.list, { paddingBottom: 110 }]} // Extra padding for floating tab bar + input
-        onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-        onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
-        keyboardDismissMode="on-drag"
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>{t('chat.empty')}</Text>
+    <View style={[styles.root, { backgroundColor: colors.canvas }]}>
+      <DimmedContent style={styles.root}>
+        <TopScrollFade />
+
+        <KeyboardAvoidingView
+          style={styles.root}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <FlatList
+            ref={flatListRef}
+            data={messages}
+            keyExtractor={(item) => item.id}
+            renderItem={renderMessage}
+            contentContainerStyle={[
+              styles.list,
+              {
+                paddingTop: Math.max(insets.top, 16) + 12,
+                paddingBottom: BRAND.space[4],
+              },
+            ]}
+            onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+            onLayout={() => flatListRef.current?.scrollToEnd({ animated: false })}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={
+              <View style={styles.edHeader}>
+                <View style={styles.edHeaderLeft}>
+                  <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
+                    {participantCode
+                      ? t('dashboard.participant_kicker', { code: participantCode })
+                      : t('dashboard.participant_anon')}
+                  </Text>
+                  <Text style={[styles.edGreeting, { color: colors.ink }]}>
+                    {t('chat.title')}
+                  </Text>
+                  <Text style={[styles.edSub, { color: colors.inkMuted }]}>
+                    {t('chat.subtitle')}
+                  </Text>
+                </View>
+
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={t('dashboard.account')}
+                  onPress={() => {
+                    if (Platform.OS !== 'web') Haptics.selectionAsync();
+                    setLeaveSheetOpen(true);
+                  }}
+                  contentStyle={[
+                    styles.leavePill,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.leavePillText, { color: colors.inkSecondary }]}>
+                    {t('dashboard.leave_pill')}
+                  </Text>
+                </PressableScale>
+              </View>
+            }
+            ListEmptyComponent={
+              <View
+                style={[
+                  styles.emptyCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.emptyText, { color: colors.inkMuted }]}>
+                  {t('chat.empty')}
+                </Text>
+              </View>
+            }
+          />
+
+          <View
+            style={[
+              styles.composerRow,
+              {
+                marginBottom: Math.max(insets.bottom, 16) + 68,
+              },
+            ]}
+          >
+            <TextInput
+              ref={inputRef}
+              style={[
+                styles.chatInput,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: focused ? colors.sageDeep : colors.border,
+                  color: colors.ink,
+                },
+              ]}
+              placeholder={t('chat.placeholder')}
+              placeholderTextColor={colors.inkMuted}
+              value={inputText}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onChangeText={setInputText}
+              returnKeyType="send"
+              blurOnSubmit={false}
+              onSubmitEditing={sendMessage}
+            />
+
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.send')}
+              disabled={!canSend}
+              onPress={sendMessage}
+              contentStyle={[
+                styles.sendPill,
+                {
+                  backgroundColor: colors.ink,
+                  opacity: canSend ? 1 : 0.38,
+                },
+              ]}
+            >
+              <Text style={[styles.sendPillText, { color: colors.onPrimary }]}>
+                {t('chat.send')} →
+              </Text>
+            </PressableScale>
           </View>
-        }
+        </KeyboardAvoidingView>
+      </DimmedContent>
+
+      <LeaveStudySheet
+        visible={leaveSheetOpen}
+        onClose={() => setLeaveSheetOpen(false)}
       />
-      
-      <View style={[styles.inputArea, { paddingBottom: insets.bottom + 85 }]}>
-        <TextInput
-          style={styles.input}
-          placeholder={t('chat.placeholder')}
-          placeholderTextColor="#9ca3af"
-          value={inputText}
-          onChangeText={setInputText}
-          multiline
-        />
-        <TouchableOpacity style={styles.sendBtn} onPress={sendMessage} disabled={!inputText.trim()}>
-          <MaterialIcons name="send" size={24} color={inputText.trim() ? '#4f46e5' : '#9ca3af'} />
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    backgroundColor: '#f8fafc',
   },
   list: {
-    padding: 16,
+    paddingHorizontal: BRAND.space[5],
     flexGrow: 1,
-    justifyContent: 'flex-end',
   },
-  empty: {
+  edHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingTop: 4,
+    marginBottom: 18,
+  },
+  edHeaderLeft: {
     flex: 1,
-    justifyContent: 'center',
+    minWidth: 0,
+  },
+  participantKicker: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    marginBottom: 6,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+  },
+  edGreeting: {
+    fontSize: 30,
+    fontWeight: '700',
+    letterSpacing: -0.9,
+    lineHeight: 33,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+  },
+  edSub: {
+    marginTop: 6,
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  leavePill: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: 14,
+    borderRadius: BRAND.radius.pill,
+    borderWidth: 1,
     alignItems: 'center',
-    padding: 30,
+    justifyContent: 'center',
+  },
+  leavePillText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  emptyCard: {
+    marginTop: 24,
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    alignItems: 'center',
   },
   emptyText: {
     textAlign: 'center',
-    color: '#64748b',
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 21,
   },
   msgWrapper: {
-    marginBottom: 16,
-    maxWidth: '80%',
+    marginBottom: 12,
+    maxWidth: '82%',
   },
   msgLeft: {
     alignSelf: 'flex-start',
@@ -174,57 +401,51 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   msgBubble: {
-    padding: 14,
-    borderRadius: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 15,
+    borderRadius: 18,
   },
   msgBubbleMe: {
-    backgroundColor: '#4f46e5',
-    borderBottomRightRadius: 4,
+    borderBottomRightRadius: 5,
   },
   msgBubbleThem: {
-    backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderBottomLeftRadius: 4,
+    borderBottomLeftRadius: 5,
   },
   msgText: {
-    fontSize: 16,
-  },
-  msgTextMe: {
-    color: '#ffffff',
-  },
-  msgTextThem: {
-    color: '#0f172a',
+    fontSize: 14.5,
+    lineHeight: 20.5,
   },
   timeText: {
-    fontSize: 10,
-    color: '#94a3b8',
+    fontSize: 11,
     marginTop: 4,
-    alignSelf: 'flex-end',
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
   },
-  inputArea: {
+  composerRow: {
     flexDirection: 'row',
-    padding: 12,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 12,
-    backgroundColor: '#ffffff',
-    borderTopWidth: 1,
-    borderColor: '#e2e8f0',
-    alignItems: 'flex-end',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: BRAND.space[5],
+    paddingTop: 8,
   },
-  input: {
+  chatInput: {
     flex: 1,
-    backgroundColor: '#f1f5f9',
-    borderRadius: 20,
+    minHeight: 46,
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingVertical: 10,
+    borderRadius: BRAND.radius.pill,
+    borderWidth: 1,
     fontSize: 16,
-    maxHeight: 100,
-    color: '#0f172a',
   },
-  sendBtn: {
-    padding: 12,
-    marginLeft: 4,
+  sendPill: {
+    minHeight: 46,
+    paddingHorizontal: 16,
+    borderRadius: BRAND.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendPillText: {
+    fontSize: 13.5,
+    fontWeight: '600',
   },
 });

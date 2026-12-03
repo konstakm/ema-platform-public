@@ -3,7 +3,7 @@
 #   EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY (the publishable key),
 #   EXPO_PUBLIC_VAPID_PUBLIC_KEY
 [build]
-  command = "npx expo export"
+  command = "npx expo export --platform web --clear"
   publish = "dist"
 
 [[redirects]]

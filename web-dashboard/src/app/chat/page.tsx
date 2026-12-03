@@ -1,24 +1,46 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
-import { Send } from 'lucide-react';
+import { useCallback, useEffect, useState, useRef } from 'react';
+import { Send, MessageSquare } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { formatShortDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
+import type { ParticipantRow } from '@/types/ema';
 import styles from './page.module.css';
+
+interface ChatMessage {
+  id: string;
+  participant_id: string;
+  sender_type: string;
+  text?: string;
+  content?: string;
+  is_read?: boolean;
+  created_at: string;
+}
 
 export default function ChatDashboard() {
   const { activeStudy } = useStudy();
-  const [participants, setParticipants] = useState<any[]>([]);
-  const [activeParticipant, setActiveParticipant] = useState<any>(null);
-  const [messages, setMessages] = useState<any[]>([]);
+  const [participants, setParticipants] = useState<ParticipantRow[]>([]);
+  const [activeParticipant, setActiveParticipant] = useState<ParticipantRow | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [unreadMap, setUnreadMap] = useState<Record<string, boolean>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const scrollToBottom = useCallback(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
   // 1. Fetch participants & unread state
   useEffect(() => {
     async function loadData() {
-      if (!activeStudy) return;
+      setActiveParticipant(null);
+      setMessages([]);
+      if (!activeStudy) {
+        setParticipants([]);
+        setUnreadMap({});
+        return;
+      }
       
       const { data: pData } = await supabase
         .from('participants')
@@ -63,17 +85,18 @@ export default function ChatDashboard() {
   // 2. Fetch messages & subscribe to realtime
   useEffect(() => {
     if (!activeParticipant) return;
+    const participantId = activeParticipant.id;
 
     // mark as read
     async function markAsRead() {
       await supabase
         .from('chat_messages')
         .update({ is_read: true })
-        .eq('participant_id', activeParticipant.id)
+        .eq('participant_id', participantId)
         .eq('sender_type', 'participant')
         .eq('is_read', false);
       
-      setUnreadMap(prev => ({ ...prev, [activeParticipant.id]: false }));
+      setUnreadMap(prev => ({ ...prev, [participantId]: false }));
     }
 
     // fetch history
@@ -81,7 +104,7 @@ export default function ChatDashboard() {
       const { data } = await supabase
         .from('chat_messages')
         .select('*')
-        .eq('participant_id', activeParticipant.id)
+        .eq('participant_id', participantId)
         .order('created_at', { ascending: true });
         
       if (data) setMessages(data);
@@ -92,20 +115,23 @@ export default function ChatDashboard() {
 
     // subscribe
     const channel = supabase
-      .channel(`chat_${activeParticipant.id}`)
+      .channel(`chat_${participantId}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'chat_messages',
-          filter: `participant_id=eq.${activeParticipant.id}`,
+          filter: `participant_id=eq.${participantId}`,
         },
         (payload) => {
-          setMessages((prev) => [...prev, payload.new]);
+          const incoming = payload.new as ChatMessage;
+          setMessages((prev) =>
+            prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
+          );
           setTimeout(scrollToBottom, 50);
           // If a new message comes while chatting, mark it immediately
-          if (payload.new.sender_type === 'participant' && !payload.new.is_read) {
+          if (incoming.sender_type === 'participant' && !incoming.is_read) {
              markAsRead();
           }
         }
@@ -115,11 +141,7 @@ export default function ChatDashboard() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [activeParticipant]);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  }, [activeParticipant, scrollToBottom]);
 
   const sendMessage = async () => {
     if (!inputText.trim() || !activeParticipant) return;
@@ -127,11 +149,26 @@ export default function ChatDashboard() {
     const text = inputText;
     setInputText(''); // optimistic clear
     
-    await supabase.from('chat_messages').insert([{
-      participant_id: activeParticipant.id,
-      sender_type: 'researcher',
-      text: text
-    }]);
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .insert([{
+        participant_id: activeParticipant.id,
+        sender_type: 'researcher',
+        text: text
+      }])
+      .select()
+      .single();
+
+    if (error) {
+      setInputText(text);
+      console.error('Failed to send message:', error);
+      return;
+    }
+
+    if (data) {
+      setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
+      setTimeout(scrollToBottom, 50);
+    }
   };
 
   return (
@@ -150,19 +187,26 @@ export default function ChatDashboard() {
               <div 
                 key={p.id} 
                 className={`${styles.participantItem} ${isActive ? styles.participantActive : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isActive}
                 onClick={() => setActiveParticipant(p)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveParticipant(p);
+                  }
+                }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontFamily: 'var(--font-geist-mono)', fontWeight: 600 }}>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
                     {p.access_code}
                   </span>
                   {hasUnread && (
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444' }} />
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--danger)' }} />
                   )}
                 </div>
-                <div style={{ fontSize: '0.75rem', opacity: 0.7 }}>
-                  {p.status}
-                </div>
+                <div className={styles.statusText}>{p.status}</div>
               </div>
             )
           })}
@@ -179,7 +223,7 @@ export default function ChatDashboard() {
             
             <div className={styles.messagesScroll}>
               {messages.length === 0 ? (
-                <div style={{ textAlign: 'center', opacity: 0.5, marginTop: '2rem' }}>
+                <div style={{ textAlign: 'center', opacity: 0.5, marginTop: 'var(--space-8)' }}>
                   No messages yet. Send a greeting to start the conversation!
                 </div>
               ) : (
@@ -192,7 +236,7 @@ export default function ChatDashboard() {
                     >
                       <div>{m.text}</div>
                       <span className={styles.messageTime}>
-                        {new Date(m.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        {formatShortDateTime(m.created_at)}
                       </span>
                     </div>
                   )
@@ -215,8 +259,10 @@ export default function ChatDashboard() {
             </div>
           </>
         ) : (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.5 }}>
-            Select a participant from the list to view chat history.
+          <div className={styles.emptyChat}>
+            <MessageSquare size={28} aria-hidden="true" />
+            <strong>Choose a participant</strong>
+            <span>Pick someone from the list to read and reply to their messages.</span>
           </div>
         )}
       </div>

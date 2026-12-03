@@ -1,141 +1,332 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { supabase } from '../utils/supabase';
+import { Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
-
+import { Text } from '../components/AppText';
+import { Button } from '../components/Button';
+import { PressableScale } from '../components/PressableScale';
+import { TopScrollFade } from '../components/TopScrollFade';
+import { supabase } from '../utils/supabase';
 import { CONSENT_TEXTS } from '../constants/consentTexts';
 import { studyText, textsForClinicCode } from '../utils/studyTexts';
+import { BRAND } from '../constants/brand';
+import { useTenantTheme } from '../constants/ThemeContext';
+import { EASE_OUT } from '../constants/motion';
 
 export default function ConsentScreen() {
-  const { clinicCode } = useLocalSearchParams<{ clinicCode: string }>();
+  const { clinicCode, consentVersion } = useLocalSearchParams<{
+    clinicCode: string;
+    consentVersion?: string;
+  }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
+  const { brandName, orgName, primaryColor, colors } = useTenantTheme();
+  const reduced = useReducedMotion();
+
   const [loading, setLoading] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState<'en' | 'fi' | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [errorText, setErrorText] = useState<string | null>(null);
 
-  // If a language hasn't been explicitly selected yet, we show a selection screen first
-  const showLanguageSelection = selectedLanguage === null;
+  const checkProgress = useSharedValue(0);
+  const boxScale = useSharedValue(1);
 
-  const currentLang = selectedLanguage === 'en' ? 'EN' : 'FI';
-  // Built-in fallback texts by clinic code, or the default set. A study's own
-  // texts (participant_texts in the database) take precedence below.
-  const builtIn = CONSENT_TEXTS[clinicCode?.toUpperCase() ?? '']?.[currentLang] || CONSENT_TEXTS.DEFAULT[currentLang];
-  // The study's own texts where it has set them; the built-in ones otherwise.
+  const activeLang: 'fi' | 'en' = i18n.language === 'en' ? 'en' : 'fi';
+  const currentLangUpper = activeLang === 'en' ? 'EN' : 'FI';
+  const builtIn =
+    CONSENT_TEXTS[clinicCode?.toUpperCase() ?? '']?.[currentLangUpper] ||
+    CONSENT_TEXTS.DEFAULT[currentLangUpper];
+
   const [studyTexts, setStudyTexts] = useState<Awaited<ReturnType<typeof textsForClinicCode>>>({});
   useEffect(() => {
     textsForClinicCode(clinicCode).then(setStudyTexts).catch(() => {});
   }, [clinicCode]);
-  const lang = currentLang.toLowerCase();
+
   const consentT = {
-    title: studyText(studyTexts, lang, 'consent_title', builtIn.title),
-    body: studyText(studyTexts, lang, 'consent_body', builtIn.body),
-    privacyButton: studyText(studyTexts, lang, 'privacy_button', builtIn.privacyButton),
-    acceptButton: studyText(studyTexts, lang, 'accept_button', builtIn.acceptButton),
-    cancelButton: studyText(studyTexts, lang, 'cancel_button', builtIn.cancelButton),
+    title: studyText(studyTexts, activeLang, 'consent_title', builtIn.title),
+    body: studyText(studyTexts, activeLang, 'consent_body', builtIn.body),
+    privacyButton: studyText(studyTexts, activeLang, 'privacy_button', builtIn.privacyButton),
+    acceptButton: studyText(studyTexts, activeLang, 'accept_button', t('consent.accept_cta')),
   };
 
-  const handleLanguageSelect = (lang: 'en' | 'fi') => {
-    setSelectedLanguage(lang);
-    i18n.changeLanguage(lang);
+  const toggleAgree = () => {
+    const next = !agreed;
+    setAgreed(next);
+    if (Platform.OS !== 'web') {
+      Haptics.selectionAsync();
+    }
+    checkProgress.set(withTiming(next ? 1 : 0, { duration: 150, easing: EASE_OUT }));
   };
+
+  const checkboxAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: reduced ? 1 : boxScale.get() }],
+  }));
+
+  const tickAnimStyle = useAnimatedStyle(() => {
+    const p = checkProgress.get();
+    return {
+      opacity: p,
+      transform: [{ scale: reduced ? 1 : 0.9 + 0.1 * p }],
+    };
+  });
 
   const handleAccept = async () => {
+    if (!agreed) return;
     setLoading(true);
-    
-    // 1. Sign in anonymously to establish a secure RLS session
+    setErrorText(null);
+
     const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
     if (authError || !authData?.user) {
       setLoading(false);
-      Alert.alert(
-        t('consent.error_title'), 
-        t('consent.error_auth_failed')
-      );
+      setErrorText(t('consent.error_auth_failed'));
       return;
     }
 
-    // 2. Call Supabase RPC to securely generate the anonymous code, linking it to the auth session
+    const deviceTz =
+      (typeof Intl !== 'undefined' && Intl.DateTimeFormat().resolvedOptions().timeZone) ||
+      'Europe/Helsinki';
+
     const { data, error } = await supabase.rpc('register_anonymous_participant', {
       clinic_code: clinicCode,
       p_auth_id: authData.user.id,
-      p_language: selectedLanguage || 'en'
+      p_language: activeLang,
     });
 
     if (error || !data || !data.participant_code) {
       setLoading(false);
-      Alert.alert(
-        t('consent.error_title'), 
-        t('consent.error_reg_failed')
-      );
+      setErrorText(t('consent.error_reg_failed'));
       return;
     }
 
-    // Success! Route to the ID reveal screen with the new code
+    let participantId: string | undefined = data.participant_id;
+    if (!participantId) {
+      const { data: pRow } = await supabase
+        .from('participants')
+        .select('id')
+        .eq('access_code', data.participant_code)
+        .maybeSingle();
+      participantId = pRow?.id;
+    }
+    if (participantId) {
+      await supabase
+        .from('participants')
+        .update({
+          timezone: deviceTz,
+          consent_version: consentVersion || 'v1.0',
+          consented_at: new Date().toISOString(),
+        })
+        .eq('id', participantId);
+    }
+
+    setLoading(false);
     router.push({
       pathname: '/participant-id',
-      params: { 
-        participantCode: data.participant_code
-      }
+      params: {
+        participantCode: data.participant_code,
+      },
     });
   };
 
-  const handleCancel = () => {
-    router.back();
-  };
+  const highlights = [t('consent.point_1'), t('consent.point_2'), t('consent.point_3')];
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text></Text>
-      </View>
+    <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      <TopScrollFade />
 
-      {showLanguageSelection ? (
-        <View style={styles.languageSelectionContainer}>
-          <Text style={styles.languageSelectionTitle}>Select your language</Text>
-          <Text style={styles.languageSelectionTitle}>Valitse kieli</Text>
-          
-          <TouchableOpacity 
-            style={styles.langSelectButton} 
-            onPress={() => handleLanguageSelect('fi')}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: Math.max(insets.top, 18) + 8,
+            paddingBottom: Math.max(insets.bottom, 24) + 16,
+          },
+        ]}
+      >
+        {/* Top Row: Back + Language Switcher */}
+        <View style={styles.topRow}>
+          <PressableScale
+            accessibilityRole="button"
+            onPress={() => router.back()}
+            contentStyle={[
+              styles.ghostPill,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
           >
-            <Text style={styles.langSelectButtonText}>Suomi (FI)</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={styles.langSelectButton} 
-            onPress={() => handleLanguageSelect('en')}
+            <Text style={[styles.ghostPillText, { color: colors.inkSecondary }]}>
+              ← {t('consent.back')}
+            </Text>
+          </PressableScale>
+
+          <View
+            style={[
+              styles.langPill,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
           >
-            <Text style={styles.langSelectButtonText}>English (EN)</Text>
-          </TouchableOpacity>
+            {(['fi', 'en'] as const).map((lng) => {
+              const selected = activeLang === lng;
+              return (
+                <PressableScale
+                  key={lng}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => i18n.changeLanguage(lng)}
+                  contentStyle={[
+                    styles.langBtn,
+                    selected && { backgroundColor: colors.ink },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.langText,
+                      { color: selected ? colors.onPrimary : colors.inkMuted },
+                    ]}
+                  >
+                    {lng.toUpperCase()}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
         </View>
-      ) : (
-        <>
-          <ScrollView style={styles.scrollContainer} contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.title}>{consentT.title}</Text>
-        <Text style={styles.body}>{consentT.body}</Text>
-        
-        <TouchableOpacity 
-          style={styles.privacyButton} 
-          onPress={() => router.push({ pathname: '/privacy', params: { clinicCode } })}
-        >
-          <Text style={styles.privacyButtonText}>{consentT.privacyButton}</Text>
-        </TouchableOpacity>
-      </ScrollView>
 
-      <View style={styles.footer}>
-        <TouchableOpacity style={styles.cancelButton} onPress={handleCancel} disabled={loading}>
-          <Text style={styles.cancelButtonText}>{consentT.cancelButton}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.acceptButton} onPress={handleAccept} disabled={loading}>
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.acceptButtonText}>{consentT.acceptButton}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-        </>
-      )}
+        {/* Study Brand Pill */}
+        <View style={[styles.brandBanner, { backgroundColor: primaryColor }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.brandBannerTitle, { color: colors.onWarm }]}>{brandName}</Text>
+            <Text style={[styles.brandBannerOrg, { color: colors.onWarm }]}>{orgName}</Text>
+          </View>
+          <View style={styles.versionBadge}>
+            <Text style={[styles.versionBadgeText, { color: colors.onWarm }]}>
+              {consentVersion || 'v1.0'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Calm Consent Card */}
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <Text style={[styles.kicker, { color: colors.sageDeep }]}>
+            {t('consent.step_kicker', { step: 2, total: 3 })}
+          </Text>
+
+          <Text style={[styles.title, { color: colors.ink }]}>{consentT.title}</Text>
+
+          {/* GDPR at-a-glance bullets */}
+          <View style={styles.highlightsWrap}>
+            {highlights.map((pt, idx) => (
+              <View
+                key={idx}
+                style={[styles.highlightRow, { backgroundColor: colors.surfaceMuted }]}
+              >
+                <Text style={[styles.highlightTick, { color: colors.sageDeep }]}>✓</Text>
+                <Text style={[styles.highlightText, { color: colors.inkSecondary }]}>{pt}</Text>
+              </View>
+            ))}
+          </View>
+
+          <Text style={[styles.body, { color: colors.inkSecondary }]}>{consentT.body}</Text>
+
+          <PressableScale
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/privacy', params: { clinicCode } })}
+            contentStyle={[
+              styles.privacyButton,
+              { backgroundColor: colors.sageSubtle },
+            ]}
+          >
+            <Feather name="file-text" size={15} color={colors.sageDeep} />
+            <Text style={[styles.privacyButtonText, { color: colors.sageDeep }]}>
+              {consentT.privacyButton}
+            </Text>
+          </PressableScale>
+
+          {/* Locked Custom White Checkbox (#ob-agree) — crisp white when unchecked, high-contrast tick in light & dark */}
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: agreed }}
+            onPress={toggleAgree}
+            onPressIn={() => {
+              boxScale.set(withTiming(0.92, { duration: 90, easing: EASE_OUT }));
+            }}
+            onPressOut={() => {
+              boxScale.set(withTiming(1, { duration: 150, easing: EASE_OUT }));
+            }}
+            style={[
+              styles.agreeRow,
+              Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null,
+            ]}
+          >
+            <Animated.View
+              style={[
+                styles.checkboxBox,
+                {
+                  backgroundColor: agreed ? colors.sageDeep : colors.checkboxSurface,
+                  borderColor: agreed ? colors.sageDeep : colors.borderStrong,
+                },
+                checkboxAnimStyle,
+              ]}
+            >
+              <Animated.View style={tickAnimStyle}>
+                <Svg width={13} height={13} viewBox="0 0 16 16" fill="none">
+                  <Path
+                    d="M3.2 8.4L6.4 11.6L12.8 4.4"
+                    stroke={colors.checkboxTick}
+                    strokeWidth={2.4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              </Animated.View>
+            </Animated.View>
+            <Text style={[styles.agreeText, { color: colors.ink }]}>
+              {t('consent.agree_label')}
+            </Text>
+          </Pressable>
+
+          {errorText ? (
+            <Text style={[styles.errorText, { color: colors.danger }]}>{errorText}</Text>
+          ) : null}
+
+          <Button
+            label={consentT.acceptButton}
+            showArrow
+            loading={loading}
+            sendingLabel={t('survey.sending')}
+            disabled={!agreed}
+            onPress={handleAccept}
+          />
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -143,110 +334,156 @@ export default function ConsentScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
-  },
-  header: {
-    paddingTop: 60,
-    paddingHorizontal: 20,
-    paddingBottom: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    alignItems: 'flex-end',
-    backgroundColor: '#ffffff',
-    zIndex: 10,
-  },
-  languageSelectionContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  languageSelectionTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#0f172a',
-    marginBottom: 8,
-  },
-  langSelectButton: {
-    width: '100%',
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: '#4f46e5',
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  langSelectButtonText: {
-    color: '#ffffff',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  scrollContainer: {
-    flex: 1,
   },
   scrollContent: {
-    padding: 24,
-    paddingBottom: 40,
+    paddingHorizontal: BRAND.space[5],
+    gap: BRAND.space[3],
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: BRAND.space[2],
+  },
+  ghostPill: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: BRAND.radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ghostPillText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  langPill: {
+    flexDirection: 'row',
+    borderRadius: BRAND.radius.pill,
+    padding: 3,
+    borderWidth: 1,
+  },
+  langBtn: {
+    minHeight: 34,
+    minWidth: 40,
+    paddingHorizontal: BRAND.space[2],
+    borderRadius: BRAND.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  langText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  brandBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: BRAND.space[3],
+    paddingHorizontal: BRAND.space[4],
+    paddingVertical: BRAND.space[3],
+    borderRadius: 16,
+  },
+  brandBannerTitle: {
+    fontWeight: '700',
+    fontSize: BRAND.fontSize.md,
+  },
+  brandBannerOrg: {
+    fontSize: BRAND.fontSize.xs,
+    opacity: 0.88,
+    marginTop: 1,
+  },
+  versionBadge: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    paddingHorizontal: BRAND.space[3],
+    paddingVertical: 4,
+    borderRadius: BRAND.radius.pill,
+  },
+  versionBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  card: {
+    borderRadius: BRAND.radius.card,
+    padding: BRAND.space[6],
+    borderWidth: 1,
+    gap: BRAND.space[3],
+  },
+  kicker: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#0f172a',
-    marginBottom: 24,
-    lineHeight: 28,
+    fontSize: 24,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    lineHeight: 29,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+  },
+  highlightsWrap: {
+    gap: BRAND.space[2],
+  },
+  highlightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: BRAND.space[2],
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+  },
+  highlightTick: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  highlightText: {
+    flex: 1,
+    fontSize: 13.5,
+    lineHeight: 19,
+    fontWeight: '500',
   },
   body: {
-    fontSize: 15,
-    color: '#334155',
-    lineHeight: 24,
-  },
-  footer: {
-    flexDirection: 'row',
-    padding: 20,
-    paddingBottom: 40,
-    borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-    backgroundColor: '#ffffff',
-    gap: 12,
-  },
-  cancelButton: {
-    flex: 1,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f1f5f9',
-  },
-  cancelButtonText: {
-    color: '#475569',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  acceptButton: {
-    flex: 2,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#4f46e5',
-  },
-  acceptButtonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 14.5,
+    lineHeight: 22,
   },
   privacyButton: {
-    marginTop: 24,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: '#f1f5f9',
+    minHeight: 44,
+    paddingHorizontal: BRAND.space[4],
+    borderRadius: BRAND.radius.pill,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    gap: BRAND.space[2],
   },
   privacyButtonText: {
-    color: '#4f46e5',
-    fontSize: 16,
+    fontSize: 13.5,
     fontWeight: '600',
+  },
+  agreeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 46,
+    paddingVertical: BRAND.space[1],
+  },
+  checkboxBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  agreeText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
+  },
+  errorText: {
+    fontSize: BRAND.fontSize.sm,
+    fontWeight: '500',
   },
 });

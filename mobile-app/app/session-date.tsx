@@ -1,102 +1,166 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase } from '../utils/supabase';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
+import { Text, TextInput } from '../components/AppText';
+import { Button } from '../components/Button';
+import { supabase } from '../utils/supabase';
 import { studyText, textsForOwnStudy } from '../utils/studyTexts';
+import { BRAND } from '../constants/brand';
+import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function SessionDateScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { t, i18n } = useTranslation();
+  const { colors } = useTenantTheme();
+
   const [loading, setLoading] = useState(false);
   const [dateStr, setDateStr] = useState('');
-  const { t, i18n } = useTranslation();
+  const [errorText, setErrorText] = useState<string | null>(null);
   const [studyTexts, setStudyTexts] = useState<Awaited<ReturnType<typeof textsForOwnStudy>>>({});
 
   useEffect(() => {
     textsForOwnStudy().then(setStudyTexts).catch(() => {});
   }, []);
 
-  // We'll use a simple native HTML date picker for Web PWA to ensure the best UX
-  // without adding heavyweight native date picker libraries right now.
   const isWeb = Platform.OS === 'web';
 
   const handleContinue = async () => {
-    if (!dateStr) {
-      Alert.alert(t('session_date.missing_date_title'), t('session_date.missing_date_msg'));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr.trim())) {
+      setErrorText(t('session_date.missing_date_msg'));
       return;
     }
 
     setLoading(true);
-    
+    setErrorText(null);
+
     try {
       const pId = await AsyncStorage.getItem('participant_id');
-      if (!pId) {
-        throw new Error('No participant ID found');
-      }
+      if (!pId) throw new Error('No participant ID found');
 
-      // Call the new RPC function we just created in the migration
       const { error } = await supabase.rpc('schedule_pre_intervention', {
         p_participant_id: pId,
-        p_estimated_date: dateStr
+        p_estimated_date: dateStr.trim(),
       });
 
-      if (error) {
-        console.error('RPC Error:', error);
-        throw error;
-      }
-
-      // Navigate to dashboard
+      if (error) throw error;
       router.replace('/(app)');
     } catch (e: any) {
-      Alert.alert(t('session_date.error_title'), e.message || t('session_date.error_save_failed'));
+      setErrorText(e.message || t('session_date.error_save_failed'));
       setLoading(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <View style={styles.iconCircle}>
-          <Feather name="calendar" color="#4f46e5" size={32} />
-        </View>
-        <Text style={styles.title}>{t('session_date.title')}</Text>
-        <Text style={styles.subtitle}>
-          {studyText(studyTexts, i18n.language, 'session_date_subtitle', t('session_date.subtitle'))}
-        </Text>
-        
-        <View style={styles.inputContainer}>
-          {isWeb ? (
-            // Native HTML5 date picker for PWA
-            <input 
-              type="date"
-              style={styles.webInput}
-              value={dateStr}
-              onChange={(e) => setDateStr(e.target.value)}
-              min={new Date().toISOString().split('T')[0]}
-            />
-          ) : (
-            <Text style={{color: 'red'}}>{t('session_date.use_web')}</Text>
-          )}
-        </View>
+    <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingTop: Math.max(insets.top, 20) + 8,
+            paddingBottom: Math.max(insets.bottom, 24) + 16,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <Text style={[styles.kicker, { color: colors.sageDeep }]}>
+            {t('session_date.step_kicker')}
+          </Text>
 
-        <View style={styles.infoBox}>
-          <Feather name="info" size={18} color="#0284c7" style={{marginTop: 2}} />
-          <Text style={styles.infoText}>{t('session_date.info')}</Text>
+          <Text style={[styles.title, { color: colors.ink }]}>{t('session_date.title')}</Text>
+          <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
+            {studyText(
+              studyTexts,
+              i18n.language,
+              'session_date_subtitle',
+              t('session_date.subtitle')
+            )}
+          </Text>
+
+          <View style={styles.inputContainer}>
+            {isWeb ? (
+              <input
+                type="date"
+                style={
+                  {
+                    width: '100%',
+                    padding: 14,
+                    borderRadius: BRAND.radius.md,
+                    border: `1.5px solid ${colors.borderStrong}`,
+                    fontSize: 16,
+                    color: colors.ink,
+                    backgroundColor: colors.surfaceMuted,
+                    fontFamily: 'inherit',
+                    boxSizing: 'border-box',
+                  } as React.CSSProperties
+                }
+                value={dateStr}
+                onChange={(e) => {
+                  setDateStr(e.target.value);
+                  setErrorText(null);
+                }}
+                min={new Date().toISOString().split('T')[0]}
+              />
+            ) : (
+              <TextInput
+                value={dateStr}
+                onChangeText={(v) => {
+                  setDateStr(v);
+                  setErrorText(null);
+                }}
+                placeholder={t('session_date.date_placeholder')}
+                placeholderTextColor={colors.inkMuted}
+                keyboardType="numbers-and-punctuation"
+                style={[
+                  styles.nativeInput,
+                  {
+                    backgroundColor: colors.surfaceMuted,
+                    borderColor: colors.borderStrong,
+                    color: colors.ink,
+                  },
+                ]}
+              />
+            )}
+          </View>
+
+          <View style={[styles.infoBox, { backgroundColor: colors.sageSubtle }]}>
+            <Feather
+              name="info"
+              size={15}
+              color={colors.sageDeep}
+              style={{ marginTop: 2 }}
+            />
+            <Text style={[styles.infoText, { color: colors.sageDeep }]}>
+              {t('session_date.info')}
+            </Text>
+          </View>
+
+          {errorText ? (
+            <Text style={[styles.errorText, { color: colors.danger }]}>{errorText}</Text>
+          ) : null}
+
+          <Button
+            label={t('session_date.continue')}
+            showArrow
+            loading={loading}
+            sendingLabel={t('survey.sending')}
+            disabled={!dateStr.trim()}
+            onPress={handleContinue}
+          />
         </View>
-        
-      </View>
-      
-      <View style={styles.footer}>
-        <TouchableOpacity style={styles.continueButton} onPress={handleContinue} disabled={loading || !dateStr}>
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.continueButtonText}>{t('session_date.continue')}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -104,93 +168,61 @@ export default function SessionDateScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+  },
+  scroll: {
+    flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
+    paddingHorizontal: BRAND.space[5],
   },
   card: {
-    backgroundColor: '#ffffff',
-    padding: 32,
-    borderRadius: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
-    alignItems: 'center',
+    padding: BRAND.space[6],
+    borderRadius: BRAND.radius.card,
+    borderWidth: 1,
+    gap: BRAND.space[3],
   },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#e0e7ff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 24,
+  kicker: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   title: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: '#0f172a',
-    textAlign: 'center',
-    marginBottom: 12,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    lineHeight: 29,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   subtitle: {
-    fontSize: 15,
-    color: '#64748b',
-    textAlign: 'center',
-    marginBottom: 32,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
   },
   inputContainer: {
     width: '100%',
-    marginBottom: 24,
+    marginVertical: BRAND.space[1],
   },
-  webInput: {
-    width: '100%',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    fontSize: 18,
-    color: '#0f172a',
-    backgroundColor: '#f8fafc',
-    fontFamily: 'inherit',
-  } as any,
+  nativeInput: {
+    borderWidth: 1.5,
+    borderRadius: BRAND.radius.md,
+    padding: 14,
+    fontSize: 16,
+    fontWeight: '600',
+  },
   infoBox: {
     flexDirection: 'row',
-    backgroundColor: '#f0f9ff',
-    padding: 16,
-    borderRadius: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: '#0ea5e9',
-    gap: 10,
+    padding: BRAND.space[4],
+    borderRadius: BRAND.radius.md,
+    gap: BRAND.space[3],
   },
   infoText: {
-    color: '#0369a1',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
     fontWeight: '500',
     flex: 1,
   },
-  footer: {
-    marginTop: 32,
-  },
-  continueButton: {
-    backgroundColor: '#4f46e5',
-    padding: 18,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#4f46e5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  continueButtonText: {
-    color: '#ffffff',
-    fontSize: 18,
-    fontWeight: '700',
+  errorText: {
+    fontSize: BRAND.fontSize.sm,
+    fontWeight: '500',
   },
 });

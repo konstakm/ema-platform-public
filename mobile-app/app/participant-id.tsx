@@ -1,104 +1,222 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Platform } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
+import { Text } from '../components/AppText';
+import { Button } from '../components/Button';
+import { PressableScale } from '../components/PressableScale';
+import { useToast } from '../components/SwipeToast';
 import { supabase } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
-import { Feather } from '@expo/vector-icons';
-import { useTranslation } from 'react-i18next';
-
+import { BRAND } from '../constants/brand';
+import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function ParticipantIdScreen() {
   const { participantCode } = useLocalSearchParams<{ participantCode: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+  const { colors } = useTenantTheme();
+  const { showToast } = useToast();
+
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
-  const { t } = useTranslation();
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const [needsAnchorDate, setNeedsAnchorDate] = useState(false);
+
+  useEffect(() => {
+    async function checkMode() {
+      if (!participantCode) return;
+      const { data } = await supabase
+        .from('participants')
+        .select('study_id, studies(schedule_mode)')
+        .eq('access_code', participantCode)
+        .maybeSingle();
+      const mode = (data as any)?.studies?.schedule_mode || 'enrollment';
+      setNeedsAnchorDate(mode === 'anchor_event');
+    }
+    checkMode();
+  }, [participantCode]);
 
   const handleCopy = () => {
-    // In a real native app we'd use expo-clipboard, but for PWA/Web we can use the navigator clipboard API
-    if (Platform.OS === 'web' && navigator.clipboard) {
-      navigator.clipboard.writeText(participantCode);
+    if (!participantCode) return;
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard
+        .writeText(participantCode)
+        .then(() => {
+          setCopied(true);
+          showToast(t('participant_id.copied_toast', { code: participantCode }));
+          setTimeout(() => setCopied(false), 3000);
+        })
+        .catch(() => {});
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setCopied(true);
+      showToast(t('participant_id.copied_toast', { code: participantCode }));
+      setTimeout(() => setCopied(false), 3000);
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
   };
 
   const handleContinue = async () => {
     setLoading(true);
-    
-    // Fetch the full participant object to get the UUID for local storage
+    setErrorText(null);
+
     const { data, error } = await supabase
       .from('participants')
-      .select('*')
+      .select('*, studies(schedule_mode)')
       .eq('access_code', participantCode)
       .single();
 
     if (error || !data) {
       setLoading(false);
-      Alert.alert(t('participant_id.error_title'), t('participant_id.error_fetch_failed'));
+      setErrorText(t('participant_id.error_fetch_failed'));
       return;
     }
 
-    // Save locally to log them in
     try {
       await AsyncStorage.setItem('participant_code', data.access_code);
       await AsyncStorage.setItem('participant_id', data.id);
-      
+
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         localStorage.setItem('participant_id', data.id);
       }
-      
-      // Request push permissions immediately during this user gesture
+
       if (Platform.OS === 'web') {
         await registerWebPush();
       }
-      // Navigate to session date picker
-      router.replace('/session-date');
-    } catch (e) {
-      Alert.alert(t('participant_id.error_title'), t('participant_id.error_save_failed'));
+
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+
+      const mode = (data as any)?.studies?.schedule_mode || 'enrollment';
+      if (mode === 'anchor_event') {
+        router.replace('/session-date');
+      } else {
+        if (mode === 'enrollment') {
+          const { error: schedErr } = await supabase.rpc('schedule_from_enrollment', {
+            p_participant_id: data.id,
+          });
+          if (schedErr) console.error('Failed to schedule from enrollment:', schedErr);
+        }
+        router.replace('/(app)');
+      }
+    } catch {
+      setErrorText(t('participant_id.error_save_failed'));
       setLoading(false);
     }
   };
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <View style={styles.successCircle}>
-          <Feather name="check" color="#10b981" size={32} />
-        </View>
-        <Text style={styles.title}>{t('participant_id.title')}</Text>
-        <Text style={styles.subtitle}>{t('participant_id.subtitle')}</Text>
-        
-        <View style={styles.codeContainer}>
-          <Text style={styles.codeText}>{participantCode}</Text>
-        </View>
-        
-        <TouchableOpacity 
-          style={[styles.copyButton, copied && styles.copyButtonSuccess]} 
-          onPress={handleCopy}
-        >
-          {copied ? <Feather name="check" size={18} color="#10b981" /> : <Feather name="copy" size={18} color="#4b5563" />}
-          <Text style={[styles.copyButtonText, copied && { color: '#10b981' }]}>
-            {copied ? t('participant_id.copied') : t('participant_id.copy')}
-          </Text>
-        </TouchableOpacity>
+  const totalSteps = needsAnchorDate ? 4 : 3;
 
-        <View style={styles.warningBox}>
-          <Text style={styles.warningText}>{t('participant_id.warning')}</Text>
+  return (
+    <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingTop: Math.max(insets.top, 20) + 8,
+            paddingBottom: Math.max(insets.bottom, 24) + 16,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <View style={styles.topRow}>
+            <Text style={[styles.kicker, { color: colors.sageDeep }]}>
+              {t('participant_id.step_kicker', { step: 3, total: totalSteps })}
+            </Text>
+            <PressableScale
+              accessibilityRole="button"
+              onPress={() => router.back()}
+              contentStyle={[
+                styles.backPill,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.backPillText, { color: colors.inkSecondary }]}>
+                ← {t('participant_id.back')}
+              </Text>
+            </PressableScale>
+          </View>
+
+          <Text style={[styles.title, { color: colors.ink }]}>{t('participant_id.title')}</Text>
+
+          <View style={[styles.idBox, { backgroundColor: colors.sageSubtle }]}>
+            <Text selectable style={[styles.idText, { color: colors.sageDeep }]}>
+              {participantCode}
+            </Text>
+          </View>
+
+          <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
+            {t('participant_id.subtitle')}
+          </Text>
+
+          <PressableScale
+            accessibilityRole="button"
+            onPress={handleCopy}
+            contentStyle={[
+              styles.copyPill,
+              {
+                backgroundColor: copied ? colors.sageSubtle : colors.surface,
+                borderColor: copied ? colors.sageDeep : colors.border,
+              },
+            ]}
+          >
+            <Feather
+              name={copied ? 'check' : 'copy'}
+              size={15}
+              color={copied ? colors.sageDeep : colors.inkSecondary}
+            />
+            <Text
+              style={[
+                styles.copyPillText,
+                { color: copied ? colors.sageDeep : colors.ink },
+              ]}
+            >
+              {copied ? t('participant_id.copied') : t('participant_id.copy')}
+            </Text>
+          </PressableScale>
+
+          <View style={[styles.warningBox, { backgroundColor: colors.warmAlertBg }]}>
+            <Feather
+              name="bookmark"
+              size={15}
+              color={colors.warmText}
+              style={{ marginTop: 2 }}
+            />
+            <Text style={[styles.warningText, { color: colors.inkSecondary }]}>
+              {t('participant_id.warning')}
+            </Text>
+          </View>
+
+          {errorText ? (
+            <Text style={[styles.errorText, { color: colors.danger }]}>{errorText}</Text>
+          ) : null}
+
+          <Button
+            label={t('participant_id.continue')}
+            showArrow
+            loading={loading}
+            sendingLabel={t('survey.sending')}
+            onPress={handleContinue}
+          />
         </View>
-        
-      </View>
-      
-      <View style={styles.footer}>
-        <TouchableOpacity style={styles.continueButton} onPress={handleContinue} disabled={loading}>
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.continueButtonText}>{t('participant_id.continue')}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -106,111 +224,94 @@ export default function ParticipantIdScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+  },
+  scroll: {
+    flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
+    paddingHorizontal: BRAND.space[5],
   },
   card: {
-    backgroundColor: '#ffffff',
-    padding: 32,
-    borderRadius: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
-    alignItems: 'center',
+    padding: BRAND.space[6],
+    borderRadius: BRAND.radius.card,
+    borderWidth: 1,
+    gap: BRAND.space[3],
   },
-  successCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#d1fae5',
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: BRAND.space[2],
+  },
+  kicker: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+  },
+  backPill: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: BRAND.radius.pill,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 24,
+  },
+  backPillText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   title: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: '#0f172a',
-    textAlign: 'center',
-    marginBottom: 12,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    lineHeight: 29,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
-  subtitle: {
-    fontSize: 15,
-    color: '#64748b',
-    textAlign: 'center',
-    marginBottom: 32,
-    lineHeight: 22,
-  },
-  codeContainer: {
-    backgroundColor: '#f1f5f9',
-    paddingVertical: 16,
-    paddingHorizontal: 32,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#e2e8f0',
-    marginBottom: 16,
-    width: '100%',
-    alignItems: 'center',
-  },
-  codeText: {
-    fontSize: 36,
-    fontWeight: '800',
-    letterSpacing: 6,
-    color: '#0f172a',
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-  },
-  copyButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    backgroundColor: '#f3f4f6',
-    marginBottom: 32,
-  },
-  copyButtonSuccess: {
-    backgroundColor: '#ecfdf5',
-  },
-  copyButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#4b5563',
-  },
-  warningBox: {
-    backgroundColor: '#fffbeb',
-    padding: 16,
-    borderRadius: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: '#f59e0b',
-  },
-  warningText: {
-    color: '#b45309',
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '500',
-  },
-  footer: {
-    marginTop: 32,
-  },
-  continueButton: {
-    backgroundColor: '#4f46e5',
-    padding: 18,
-    borderRadius: 16,
+  idBox: {
+    paddingVertical: 18,
+    paddingHorizontal: BRAND.space[4],
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#4f46e5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
   },
-  continueButtonText: {
-    color: '#ffffff',
-    fontSize: 18,
+  idText: {
+    fontSize: 26,
     fontWeight: '700',
+    letterSpacing: 2.6,
+    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+  },
+  subtitle: {
+    fontSize: 13.5,
+    lineHeight: 20,
+  },
+  copyPill: {
+    minHeight: 48,
+    borderRadius: BRAND.radius.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: BRAND.space[2],
+    paddingHorizontal: BRAND.space[4],
+  },
+  copyPillText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  warningBox: {
+    flexDirection: 'row',
+    gap: BRAND.space[3],
+    padding: BRAND.space[4],
+    borderRadius: BRAND.radius.md,
+  },
+  warningText: {
+    flex: 1,
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  errorText: {
+    fontSize: BRAND.fontSize.sm,
+    fontWeight: '500',
   },
 });

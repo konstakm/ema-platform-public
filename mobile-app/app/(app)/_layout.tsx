@@ -1,69 +1,48 @@
+import React from 'react';
 import { Tabs } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
-import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { useTranslation } from 'react-i18next';
+import { usePushNotifications } from '../../hooks/usePushNotifications';
+import { useTenantTheme } from '../../constants/ThemeContext';
+import { DarkLiquidGlassDock } from '../../components/DarkLiquidGlassDock';
 
 export default function AppLayout() {
   usePushNotifications();
   const { t } = useTranslation();
-  
+  const { colors } = useTenantTheme();
+
   return (
-    <Tabs screenOptions={{
-      tabBarActiveTintColor: '#4f46e5',
-      tabBarInactiveTintColor: '#94a3b8',
-      headerShown: false,
-      tabBarStyle: {
-        position: 'absolute',
-        bottom: 25,
-        left: 20,
-        right: 20,
-        backgroundColor: '#ffffff',
-        borderRadius: 30,
-        height: 65,
-        paddingBottom: 0,
-        borderTopWidth: 0,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.1,
-        shadowRadius: 20,
-        elevation: 5,
-      },
-      tabBarLabelStyle: {
-        fontSize: 12,
-        fontWeight: '600',
-        marginBottom: 10,
-      },
-      tabBarIconStyle: {
-        marginTop: 5,
-      }
-    }}>
-      <Tabs.Screen 
-        name="index" 
-        options={{ 
+    <Tabs
+      tabBar={(props) => <DarkLiquidGlassDock {...props} />}
+      screenOptions={{
+        headerShown: false,
+        // animate-expo Hard Rule: Tab switches never slide (peers, not hierarchy)
+        animation: 'none',
+        sceneStyle: { backgroundColor: colors.canvas },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
           title: t('dashboard.tab_surveys'),
-          tabBarIcon: ({ color, size }) => <MaterialIcons name="assignment" size={size} color={color} />
-        }} 
+        }}
       />
-      <Tabs.Screen 
-        name="chat" 
-        options={{ 
+      <Tabs.Screen
+        name="chat"
+        options={{
           title: t('dashboard.tab_chat'),
-          tabBarIcon: ({ color, size }) => <MaterialIcons name="chat" size={size} color={color} />
-        }} 
+        }}
       />
-      <Tabs.Screen 
-        name="report" 
-        options={{ 
+      <Tabs.Screen
+        name="report"
+        options={{
           title: t('dashboard.tab_report'),
-          tabBarIcon: ({ color, size }) => <MaterialIcons name="insert-chart" size={size} color={color} />
-        }} 
+        }}
       />
-      <Tabs.Screen 
-        name="survey/[id]" 
-        options={{ 
+      <Tabs.Screen
+        name="survey/[id]"
+        options={{
           href: null,
-          tabBarStyle: { display: 'none' }
-        }} 
+        }}
       />
     </Tabs>
   );

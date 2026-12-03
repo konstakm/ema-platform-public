@@ -1,12 +1,12 @@
 // Service Worker for EMA Surveys PWA - handles push notifications
-self.addEventListener('push', function(event) {
+self.addEventListener('push', function (event) {
   let data = { title: 'New Survey Available', body: 'You have a new survey to complete.' };
-  
+
   try {
     if (event.data) {
       data = event.data.json();
     }
-  } catch (e) {
+  } catch {
     // Use defaults if parsing fails
   }
 
@@ -20,29 +20,27 @@ self.addEventListener('push', function(event) {
       surveyId: data.surveyId || null,
       scheduleId: data.scheduleId || null,
     },
-    actions: [
-      { action: 'open', title: 'Open Surveys' }
-    ]
+    actions: [{ action: 'open', title: 'Open Surveys' }],
   };
 
   event.waitUntil(
     Promise.all([
       self.registration.showNotification(data.title || 'EMA Surveys', options),
-      clients.matchAll({ type: 'window' }).then(clientList => {
+      self.clients.matchAll({ type: 'window' }).then((clientList) => {
         for (const client of clientList) {
           client.postMessage({ type: 'PUSH_RECEIVED' });
         }
-      })
+      }),
     ])
   );
 });
 
-self.addEventListener('notificationclick', function(event) {
+self.addEventListener('notificationclick', function (event) {
   event.notification.close();
 
   const surveyId = event.notification.data?.surveyId;
   const scheduleId = event.notification.data?.scheduleId;
-  
+
   let targetUrl = self.registration.scope;
   if (surveyId && scheduleId) {
     targetUrl += `survey/${surveyId}?scheduleId=${scheduleId}`;
@@ -51,35 +49,31 @@ self.addEventListener('notificationclick', function(event) {
   }
 
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
       // Focus existing window if available and send a message to React Router
       for (const client of clientList) {
         if (client.url.includes(self.registration.scope) && 'focus' in client) {
-          client.focus();
-          
           let relativeUrl = targetUrl.replace(self.registration.scope, '/');
           if (!relativeUrl.startsWith('/')) relativeUrl = '/' + relativeUrl;
-          
-          client.postMessage({
-            type: 'EXPO_ROUTER_PUSH',
-            url: relativeUrl
+
+          return client.focus().then(() => {
+            client.postMessage({
+              type: 'EXPO_ROUTER_PUSH',
+              url: relativeUrl,
+            });
           });
-          return;
         }
       }
       // Otherwise open new window
-      return clients.openWindow(targetUrl);
+      return self.clients.openWindow(targetUrl);
     })
   );
 });
 
-// Cache static assets for offline support
-const CACHE_NAME = 'ema-v2';
-
-self.addEventListener('install', function(event) {
+self.addEventListener('install', function () {
   self.skipWaiting();
 });
 
-self.addEventListener('activate', function(event) {
-  event.waitUntil(clients.claim());
+self.addEventListener('activate', function (event) {
+  event.waitUntil(self.clients.claim());
 });
