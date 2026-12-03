@@ -1,12 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/utils/supabase';
 
-interface Study {
+export interface Study {
   id: string;
   name: string;
   clinic_code: string;
+  schedule_mode?: 'enrollment' | 'anchor_event' | 'manual';
+  anchor_label?: string | null;
 }
 
 interface StudyContextType {
@@ -76,11 +78,14 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
 
       // Try to load saved study from local storage
       const savedId = localStorage.getItem('ema_active_study_id');
-      const found = savedId ? data.find((s) => s.id === savedId) : undefined;
-      const next = found ?? data[0];
-
-      setActiveStudyState(next);
-      localStorage.setItem('ema_active_study_id', next.id);
+      if (savedId === '__none__') {
+        setActiveStudyState(null);
+      } else {
+        const found = savedId ? data.find((s) => s.id === savedId) : undefined;
+        const next = found ?? data[0];
+        setActiveStudyState(next);
+        localStorage.setItem('ema_active_study_id', next.id);
+      }
       setLoading(false);
     }
 
@@ -90,19 +95,35 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     };
   }, [attempt]);
 
-  const retry = () => setAttempt((n) => n + 1);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  const setActiveStudy = (study: Study | null) => {
-    setActiveStudyState(study);
+  const setActiveStudy = useCallback((study: Study | null) => {
+    setActiveStudyState((prev) => {
+      if (
+        prev?.id === study?.id &&
+        prev?.name === study?.name &&
+        prev?.clinic_code === study?.clinic_code &&
+        prev?.schedule_mode === study?.schedule_mode &&
+        prev?.anchor_label === study?.anchor_label
+      ) {
+        return prev;
+      }
+      return study;
+    });
     if (study) {
       localStorage.setItem('ema_active_study_id', study.id);
     } else {
-      localStorage.removeItem('ema_active_study_id');
+      localStorage.setItem('ema_active_study_id', '__none__');
     }
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({ activeStudy, setActiveStudy, studies, loading, error, retry }),
+    [activeStudy, setActiveStudy, studies, loading, error, retry]
+  );
 
   return (
-    <StudyContext.Provider value={{ activeStudy, setActiveStudy, studies, loading, error, retry }}>
+    <StudyContext.Provider value={value}>
       {children}
     </StudyContext.Provider>
   );

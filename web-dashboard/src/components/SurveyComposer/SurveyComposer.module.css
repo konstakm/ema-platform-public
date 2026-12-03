@@ -1,0 +1,248 @@
+.topHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.studioGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.editorCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.langBar {
+  padding: var(--space-3) var(--space-5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.card {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--foreground-muted);
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.row3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.row4 {
+  display: grid;
+  grid-template-columns: 80px 80px 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.paletteHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.typeButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.typeButtons :global(.btn) {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.emptyBox {
+  text-align: center;
+  padding: var(--space-10) var(--space-6);
+  color: var(--foreground-muted);
+  background: var(--surface-muted);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--surface-border-strong);
+}
+
+.qList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.qCard {
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.qToolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.inlineToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--foreground-muted);
+  cursor: pointer;
+}
+
+.miniIconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.miniIconBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.dangerIcon {
+  color: var(--danger);
+}
+
+.choicesBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.branchRow {
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--surface-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.branchControls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  color: var(--foreground-muted);
+}
+
+/* Sticky Live Phone Preview */
+.previewCol {
+  position: sticky;
+  top: 1.25rem;
+}
+
+.phoneFrame {
+  border-radius: var(--radius-xl);
+  background: var(--primitive-line);
+  padding: var(--space-3);
+  border: 1px solid var(--surface-border-strong);
+  box-shadow: var(--shadow);
+}
+
+.phoneTopBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-1) var(--space-2) var(--space-3);
+  color: var(--primitive-charcoal);
+}
+
+.phoneCanvas {
+  background: var(--primitive-alabaster);
+  border-radius: 20px;
+  padding: var(--space-4);
+  max-height: 70vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.phoneSurveyTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--primitive-obsidian);
+}
+
+.phoneDesc {
+  background: var(--primitive-sage-100);
+  color: var(--primitive-sage-700);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.phoneQuestionCard {
+  background: var(--primitive-white);
+  border: 1px solid var(--primitive-line);
+  border-radius: 16px;
+  padding: var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .studioGrid {
+    grid-template-columns: 1fr;
+  }
+  .previewCol {
+    position: static;
+  }
+  .row4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}

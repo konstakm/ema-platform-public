@@ -1,72 +1,72 @@
 .container {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 2rem 0;
+  width: 100%;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 
 .title {
-  font-size: 1.8rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   margin: 0;
   color: var(--foreground);
 }
 
 .formCard {
-  padding: 2rem;
+  padding: var(--space-8);
   border-radius: var(--radius-lg);
-  margin-bottom: 2rem;
+  margin-bottom: var(--space-8);
   border: 1px solid var(--primary);
-  box-shadow: 0 4px 20px rgba(14, 165, 233, 0.1);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--primitive-sage-500) 10%, transparent);
 }
 
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
+  gap: var(--space-6);
 }
 
 .formGroup {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .formGroup label {
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 600;
   opacity: 0.8;
 }
 
 .input {
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid var(--surface-border);
   background: var(--surface);
   color: var(--foreground);
   font-family: inherit;
-  font-size: 1rem;
+  font-size: var(--text-base);
   transition: all 0.2s;
 }
 
 .input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primitive-sage-500) 20%, transparent);
 }
 
 .timelineContainer {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: var(--space-8);
   position: relative;
-  padding-left: 2rem;
+  padding-left: var(--space-8);
   border-left: 3px solid var(--surface-border);
 }
 
@@ -75,9 +75,9 @@
 }
 
 .phaseTitle {
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
   font-weight: 700;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-6);
   color: var(--foreground);
   display: flex;
   align-items: center;
@@ -98,14 +98,14 @@
 .rulesList {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .ruleCard {
   background: var(--surface);
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-md);
-  padding: 1.25rem;
+  padding: var(--space-5);
   transition: all 0.2s;
 }
 
@@ -118,11 +118,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .ruleSurvey {
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   margin: 0;
   color: var(--foreground);
@@ -131,40 +131,40 @@
 .iconBtn {
   background: none;
   border: none;
-  color: #ef4444;
+  color: var(--danger);
   cursor: pointer;
-  padding: 0.5rem;
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   transition: all 0.2s;
   opacity: 0.7;
 }
 
 .iconBtn:hover {
-  background: #fee2e2;
+  background: var(--danger-bg);
   opacity: 1;
 }
 
 .ruleDetails {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .detailTag {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.6rem;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   background: var(--background);
   border-radius: var(--radius-full);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--foreground);
   opacity: 0.8;
 }
 
 .emptyState {
-  padding: 2rem;
+  padding: var(--space-8);
   text-align: center;
   opacity: 0.5;
   background: rgba(0,0,0,0.02);
@@ -175,7 +175,7 @@
 .sessionDivider {
   position: relative;
   text-align: center;
-  margin: 2rem 0;
+  margin: var(--space-8) 0;
 }
 
 .sessionDivider::before {
@@ -192,9 +192,9 @@
 .sessionDivider span {
   background: var(--foreground);
   color: var(--background);
-  padding: 0.25rem 1rem;
+  padding: var(--space-1) var(--space-4);
   border-radius: var(--radius-full);
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 1px;
 }

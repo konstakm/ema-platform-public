@@ -1,23 +1,15 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import Sidebar from "@/components/Sidebar/Sidebar";
-import AuthGate from "@/components/AuthGate/AuthGate";
-import { StudyProvider } from "@/components/StudyContext/StudyContext";
-import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import type { Metadata } from 'next';
+import Sidebar from '@/components/Sidebar/Sidebar';
+import AuthGate from '@/components/AuthGate/AuthGate';
+import { StudyProvider } from '@/components/StudyContext/StudyContext';
+import { FeedbackProvider } from '@/components/UI/FeedbackProvider';
+import { PageHelpProvider } from '@/components/UI/PageHelpContext';
+import { brand } from '@/config/brand';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: "EMA Dashboard",
-  description: "Researcher web dashboard for EMA Study Platform",
+  title: `${brand.appName} — ${brand.organizationName}`,
+  description: 'Institutional Ecological Momentary Assessment Researcher Workspace',
 };
 
 export default function RootLayout({
@@ -26,20 +18,37 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en">
       <body>
-        <AuthGate>
-          <StudyProvider>
-            <div style={{ display: 'flex', minHeight: '100vh' }}>
-              <Sidebar />
-              <main style={{ flex: 1, marginLeft: '260px', padding: '2rem' }}>
-                {children}
-              </main>
-            </div>
-          </StudyProvider>
-        </AuthGate>
+        <FeedbackProvider>
+          <AuthGate>
+            <StudyProvider>
+              <PageHelpProvider>
+                <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+                  <a href="#main-content" className="skip-link">
+                    Skip to main content
+                  </a>
+                  <Sidebar />
+                  <main
+                    id="main-content"
+                    tabIndex={-1}
+                    style={{
+                      flex: 1,
+                      width: '100%',
+                      maxWidth: '1380px',
+                      margin: '0 auto',
+                      padding: 'var(--space-6) var(--space-7) var(--space-12)',
+                      minWidth: 0,
+                    }}
+                  >
+                    {children}
+                  </main>
+                </div>
+              </PageHelpProvider>
+            </StudyProvider>
+          </AuthGate>
+        </FeedbackProvider>
       </body>
     </html>
   );
 }
-

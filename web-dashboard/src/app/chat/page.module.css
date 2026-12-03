@@ -1,11 +1,13 @@
 .container {
   display: flex;
-  height: calc(100vh - 4rem); /* accounting for main padding */
-  gap: 1.5rem;
+  height: calc(100vh - 8.5rem);
+  min-height: 520px;
+  gap: var(--space-5);
 }
 
 .participantsList {
-  width: 300px;
+  width: 240px;
+  flex-shrink: 0;
   background: var(--surface);
   border-radius: var(--radius-lg);
   display: flex;
@@ -16,13 +18,13 @@
 }
 
 .listHeader {
-  padding: 1.5rem;
+  padding: var(--space-6);
   border-bottom: 1px solid var(--surface-border);
 }
 
 .listHeader h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 
@@ -32,7 +34,7 @@
 }
 
 .participantItem {
-  padding: 1rem 1.5rem;
+  padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--surface-border);
   cursor: pointer;
   transition: all 0.2s;
@@ -52,6 +54,7 @@
 
 .chatArea {
   flex: 1;
+  min-width: 0;
   background: var(--surface);
   border-radius: var(--radius-lg);
   display: flex;
@@ -62,7 +65,7 @@
 }
 
 .chatHeader {
-  padding: 1.5rem;
+  padding: var(--space-6);
   border-bottom: 1px solid var(--surface-border);
   background: var(--background);
 }
@@ -73,16 +76,16 @@
 
 .messagesScroll {
   flex: 1;
-  padding: 1.5rem;
+  padding: var(--space-6);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .message {
   max-width: 70%;
-  padding: 1rem;
+  padding: var(--space-4);
   border-radius: var(--radius-md);
   position: relative;
 }
@@ -102,30 +105,30 @@
 }
 
 .messageTime {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   opacity: 0.6;
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
   display: block;
   text-align: right;
 }
 
 .inputArea {
-  padding: 1rem 1.5rem;
+  padding: var(--space-4) var(--space-6);
   border-top: 1px solid var(--surface-border);
   background: var(--background);
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .input {
   flex: 1;
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid var(--surface-border);
   background: var(--surface);
   color: var(--foreground);
   font-family: inherit;
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .input:focus {
@@ -137,16 +140,45 @@
   background: var(--primary);
   color: var(--primary-foreground);
   border: none;
-  padding: 0 1.5rem;
-  border-radius: var(--radius-md);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-full);
   cursor: pointer;
   font-weight: 600;
   transition: all 0.2s;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
+  flex-shrink: 0;
 }
 
 .sendBtn:hover {
   background: var(--primary-hover);
+}
+
+.statusText {
+  font-size: var(--text-sm);
+  color: var(--foreground-muted);
+  text-transform: capitalize;
+}
+
+.participantActive .statusText {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.emptyChat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--foreground-muted);
+}
+
+.emptyChat strong {
+  color: var(--foreground);
+  font-size: var(--text-base);
 }

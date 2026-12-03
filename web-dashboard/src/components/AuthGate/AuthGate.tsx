@@ -1,19 +1,81 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { ShieldCheck, Lock, Eye, EyeOff, ArrowRight, Building2 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import BrandMark from '@/components/BrandMark/BrandMark';
+import { brand } from '@/config/brand';
+
+const DEMO_SSO_ROLES = [
+  { role: 'pi', label: 'Principal Investigator (PI)', email: 'pi@university.edu' },
+  { role: 'institution_admin', label: 'Institution Admin', email: 'admin@university.edu' },
+  { role: 'researcher', label: 'Researcher / Coordinator', email: 'researcher@university.edu' },
+  { role: 'ra', label: 'Research Assistant (RA)', email: 'ra@university.edu' },
+  { role: 'data_manager', label: 'Data Manager', email: 'datamanager@university.edu' },
+  { role: 'clinical_monitor', label: 'Clinical Monitor', email: 'clinical@university.edu' },
+];
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [authenticated, setAuthenticated] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(true);
   const [loading, setLoading] = useState(false);
-  // 'signin' or 'signup'. A new account sees nothing until a study owner adds
-  // it to a team (or it is put on the researcher list to create studies).
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [notice, setNotice] = useState('');
+  const [ssoOpen, setSsoOpen] = useState(false);
+  const [ssoDomain, setSsoDomain] = useState('helsinki.fi');
+  const isLocalMock =
+    typeof process !== 'undefined' &&
+    (process.env.NEXT_PUBLIC_SUPABASE_URL || '').includes('127.0.0.1');
+
+  const handleInstitutionalSSO = async () => {
+    const domain = ssoDomain.trim().toLowerCase();
+    if (!domain) {
+      setError('Enter your university domain (e.g. helsinki.fi or university.edu).');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const { data, error: ssoError } = await supabase.auth.signInWithSSO({ domain });
+      if (ssoError) {
+        setError(ssoError.message);
+      } else if (data?.url) {
+        window.location.href = data.url;
+      } else {
+        setNotice('SSO redirect initiated. Complete sign-in with your institution IdP.');
+      }
+    } catch {
+      setError('SAML 2.0 / eduGAIN SSO is not configured on this Supabase project yet. Use Demo SSO below to test roles locally.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemoSSORole = async (demoEmail: string, demoRole: string) => {
+    if (!isLocalMock) return;
+    setLoading(true);
+    setError('');
+    try {
+      const { data, error: err } = await supabase.auth.signInWithPassword({
+        email: demoEmail,
+        password: 'demo-sso-password',
+      });
+      if (err) {
+        setError(err.message);
+      } else if (data.session) {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('ema_demo_sso_role', demoRole);
+        }
+        setAuthenticated(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -26,11 +88,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        setAuthenticated(true);
-      } else {
-        setAuthenticated(false);
-      }
+      setAuthenticated(Boolean(session));
     });
 
     return () => subscription.unsubscribe();
@@ -38,9 +96,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim() || !password) {
+      setError('Please enter both your institutional email and password.');
+      return;
+    }
     setLoading(true);
     setError('');
-    
+
     try {
       if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
@@ -53,7 +115,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         } else if (data.session) {
           setAuthenticated(true);
         } else {
-          setNotice('Check your email and open the confirmation link, then log in here.');
+          setNotice('Check your email and open the confirmation link, then sign in here.');
           setMode('signin');
         }
         return;
@@ -68,8 +130,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       } else if (data.session) {
         setAuthenticated(true);
       }
-    } catch (err) {
-      setError('An error occurred. Please try again.');
+    } catch {
+      setError('Could not connect to the authentication server. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -79,100 +141,306 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (!authenticated) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--background)',
-        fontFamily: 'var(--font-geist-sans)',
-      }}>
-        <form onSubmit={handleSubmit} style={{
-          background: 'var(--surface)',
-          border: '1px solid var(--surface-border)',
-          borderRadius: '16px',
-          padding: '3rem',
-          width: '100%',
-          maxWidth: '400px',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
-          textAlign: 'center',
-        }}>
-          <div style={{
-            width: '48px',
-            height: '48px',
-            background: 'var(--primary)',
-            borderRadius: '12px',
-            margin: '0 auto 1.5rem',
-          }} />
-          <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>EMA Hub</h1>
-          <p style={{ opacity: 0.6, marginBottom: '2rem', fontSize: '0.9rem' }}>
-            {mode === 'signin'
-              ? 'Log in with your researcher credentials.'
-              : 'Create a researcher account. You will see a study once its owner adds you to the team.'}
-          </p>
-          {notice && <p style={{ color: 'var(--primary)', fontSize: '0.85rem', margin: '0 0 1rem' }}>{notice}</p>}
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={e => { setEmail(e.target.value); setError(''); }}
-            style={{
-              width: '100%',
-              padding: '0.75rem 1rem',
-              borderRadius: '8px',
-              border: `1px solid var(--surface-border)`,
-              background: 'var(--background)',
-              color: 'var(--foreground)',
-              fontSize: '1rem',
-              fontFamily: 'inherit',
-              marginBottom: '1rem',
-              boxSizing: 'border-box',
-            }}
-            autoFocus
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            minLength={mode === 'signup' ? 10 : undefined}
-            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            value={password}
-            onChange={e => { setPassword(e.target.value); setError(''); }}
-            style={{
-              width: '100%',
-              padding: '0.75rem 1rem',
-              borderRadius: '8px',
-              border: `1px solid ${error ? '#ef4444' : 'var(--surface-border)'}`,
-              background: 'var(--background)',
-              color: 'var(--foreground)',
-              fontSize: '1rem',
-              fontFamily: 'inherit',
-              marginBottom: '0.5rem',
-              boxSizing: 'border-box',
-            }}
-          />
-          {error && <p style={{ color: '#ef4444', fontSize: '0.85rem', margin: '0 0 0.5rem' }}>{error}</p>}
-          <button type="submit" disabled={loading} style={{
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'var(--background)',
+          padding: 'var(--space-6)',
+        }}
+      >
+        <div
+          className="fade-in"
+          style={{
             width: '100%',
-            padding: '0.75rem',
-            borderRadius: '8px',
-            border: 'none',
-            background: loading ? '#94a3b8' : 'var(--primary)',
-            color: 'var(--primary-foreground)',
-            fontSize: '1rem',
-            fontWeight: 600,
-            cursor: loading ? 'not-allowed' : 'pointer',
-            marginTop: '0.5rem',
-          }}>
-            {loading ? 'Please wait...' : mode === 'signin' ? 'Log In' : 'Create Account'}
-          </button>
-          <button
-            type="button"
-            onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); setNotice(''); }}
-            style={{ marginTop: '1rem', background: 'none', border: 'none', color: 'var(--foreground)', opacity: 0.7, cursor: 'pointer', fontSize: '0.85rem', textDecoration: 'underline' }}
+            maxWidth: '980px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gap: 'var(--space-6)',
+            alignItems: 'stretch',
+          }}
+        >
+          {/* Left Botanical Sage Institutional Showcase Card */}
+          <div
+            style={{
+              borderRadius: 'var(--radius-xl)',
+              padding: 'var(--space-12)',
+              color: 'var(--primitive-white)',
+              background:
+                'var(--gradient-hero)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '440px',
+              boxShadow: 'var(--shadow)',
+            }}
           >
-            {mode === 'signin' ? 'No account yet? Create one' : 'Already have an account? Log in'}
-          </button>
-        </form>
+            <div>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 'var(--space-2)',
+                  background: 'rgba(255, 255, 255, 0.16)',
+                  backdropFilter: 'blur(8px)',
+                  padding: 'var(--space-2) var(--space-4)',
+                  borderRadius: 'var(--radius-full)',
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 600,
+                  marginBottom: 'var(--space-8)',
+                }}
+              >
+                <ShieldCheck size={15} />
+                <span>{brand.departmentBadge}</span>
+              </div>
+
+              <h1
+                style={{
+                  fontSize: 'var(--text-3xl)',
+                  lineHeight: 1.12,
+                  margin: '0 0 var(--space-4)',
+                  fontWeight: 700,
+                }}
+              >
+                {brand.appName}
+              </h1>
+              <p
+                style={{
+                  fontSize: 'var(--text-base)',
+                  lineHeight: 1.6,
+                  margin: 0,
+                  color: 'rgba(255, 255, 255, 0.9)',
+                }}
+              >
+                {brand.organizationName}. Design longitudinal EMA protocols, monitor participant adherence in real time, and export research-ready datasets with automatic codebooks.
+              </p>
+            </div>
+
+            <div
+              style={{
+                marginTop: 'var(--space-10)',
+                padding: 'var(--space-4) var(--space-5)',
+                borderRadius: '1.1rem',
+                background: 'rgba(15, 15, 15, 0.22)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-3)',
+                fontSize: 'var(--text-sm)',
+              }}
+            >
+              <Lock size={16} style={{ flexShrink: 0 }} />
+              <span>{brand.complianceNote}</span>
+            </div>
+          </div>
+
+          {/* Right Crisp Bento Authentication Card */}
+          <form
+            onSubmit={handleSubmit}
+            className="bento-card"
+            style={{
+              borderRadius: 'var(--radius-xl)',
+              padding: 'var(--space-12)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
+              <BrandMark size={32} />
+              <div>
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--text-lg)' }}>
+                  Researcher Portal
+                </div>
+                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+                  {mode === 'signin' ? 'Sign in with your institutional account' : 'Register a researcher account'}
+                </div>
+              </div>
+            </div>
+
+            {notice && (
+              <div
+                style={{
+                  padding: 'var(--space-3) var(--space-4)',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--success-bg)',
+                  color: 'var(--success)',
+                  fontSize: 'var(--text-sm)',
+                  marginBottom: 'var(--space-4)',
+                }}
+              >
+                {notice}
+              </div>
+            )}
+
+            <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
+              <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                Institutional Email
+              </span>
+              <input
+                type="email"
+                placeholder="researcher@university.edu"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError('');
+                }}
+                className="ema-input"
+                autoComplete="email"
+                autoFocus
+              />
+            </label>
+
+            <label style={{ display: 'block', marginBottom: 'var(--space-3)' }}>
+              <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                Password
+              </span>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder={mode === 'signup' ? 'Minimum 10 characters' : 'Enter password'}
+                  minLength={mode === 'signup' ? 10 : undefined}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError('');
+                  }}
+                  className="ema-input"
+                  style={{ paddingRight: 'var(--space-12)' }}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((v) => !v)}
+                  style={{
+                    position: 'absolute',
+                    right: '0.75rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--foreground-muted)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    padding: 'var(--space-1)',
+                  }}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </label>
+
+            {error && (
+              <p
+                role="alert"
+                style={{
+                  color: 'var(--danger)',
+                  fontSize: 'var(--text-sm)',
+                  margin: 'var(--space-1) 0 var(--space-3)',
+                  fontWeight: 500,
+                }}
+              >
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn btn-primary"
+              style={{ width: '100%', padding: 'var(--space-3) var(--space-5)', marginTop: 'var(--space-3)', fontSize: 'var(--text-md)' }}
+            >
+              <span>{loading ? 'Authenticating...' : mode === 'signin' ? 'Log In' : 'Create Account'}</span>
+              {!loading && <ArrowRight size={16} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMode(mode === 'signin' ? 'signup' : 'signin');
+                setError('');
+                setNotice('');
+              }}
+              style={{
+                marginTop: 'var(--space-4)',
+                background: 'none',
+                border: 'none',
+                color: 'var(--foreground-muted)',
+                cursor: 'pointer',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 500,
+                textDecoration: 'underline',
+              }}
+            >
+              {mode === 'signin' ? 'No account yet? Create a researcher account' : 'Already registered? Sign in'}
+            </button>
+
+            <div style={{ marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setSsoOpen((v) => !v)}
+                style={{ width: '100%', justifyContent: 'center' }}
+              >
+                <Building2 size={16} />
+                <span>Haka / eduGAIN / Entra ID (SAML 2.0 SSO)</span>
+              </button>
+
+              {ssoOpen && (
+                <div style={{ marginTop: 'var(--space-3)', display: 'grid', gap: 'var(--space-2)' }}>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                    <input
+                      type="text"
+                      className="ema-input"
+                      value={ssoDomain}
+                      onChange={(e) => setSsoDomain(e.target.value)}
+                      placeholder="university.edu"
+                      aria-label="University SSO domain"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={handleInstitutionalSSO}
+                      disabled={loading}
+                    >
+                      SSO
+                    </button>
+                  </div>
+
+                  {isLocalMock && (
+                    <div
+                      style={{
+                        background: 'var(--surface-muted)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: 'var(--space-3)',
+                        fontSize: 'var(--text-sm)',
+                      }}
+                    >
+                      <div style={{ fontWeight: 600, marginBottom: 'var(--space-2)', color: 'var(--foreground-muted)' }}>
+                        Local Prototype — Quick Demo University SSO by Role:
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
+                        {DEMO_SSO_ROLES.map((item) => (
+                          <button
+                            key={item.role}
+                            type="button"
+                            className="btn"
+                            style={{ padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-xs)' }}
+                            onClick={() => handleDemoSSORole(item.email, item.role)}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </form>
+        </div>
       </div>
     );
   }

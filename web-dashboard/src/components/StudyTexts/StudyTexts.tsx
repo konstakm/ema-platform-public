@@ -9,8 +9,8 @@ const LANGS = [
   { code: 'en', label: 'English' },
 ] as const;
 
-const FIELDS: { key: string; label: string; long?: boolean; hint?: string }[] = [
-  { key: 'consent_title', label: 'Consent: title' },
+const FIELDS: { key: string; label: string; long?: boolean; rows?: number; hint?: string }[] = [
+  { key: 'consent_title', label: 'Consent: title', long: true, rows: 2 },
   { key: 'consent_body', label: 'Consent: text', long: true, hint: 'Shown before the participant joins. They accept it to take part.' },
   { key: 'accept_button', label: 'Consent: accept button' },
   { key: 'cancel_button', label: 'Consent: cancel button' },
@@ -65,25 +65,25 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
 
   const input: React.CSSProperties = {
     width: '100%',
-    padding: '0.6rem 0.75rem',
-    borderRadius: '8px',
+    padding: 'var(--space-2) var(--space-3)',
+    borderRadius: 'var(--radius-sm)',
     border: '1px solid var(--surface-border)',
     background: 'var(--background)',
     color: 'var(--foreground)',
     fontFamily: 'inherit',
-    fontSize: '0.95rem',
+    fontSize: 'var(--text-md)',
     boxSizing: 'border-box',
   };
 
   return (
-    <section className="glass" style={{ marginTop: '2rem', padding: '1.5rem', borderRadius: 'var(--radius-lg)' }}>
+    <section className="glass" style={{ marginTop: 'var(--space-8)', padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)' }}>
       <h2 style={{ marginTop: 0 }}>Participant texts</h2>
-      <p style={{ opacity: 0.7, marginTop: 0, fontSize: '0.9rem' }}>
+      <p style={{ opacity: 0.7, marginTop: 0, fontSize: 'var(--text-md)' }}>
         What participants read when they join: the consent text, the privacy notice and the session-date prompt.
         Leave a field empty to use the text built into the app.
       </p>
 
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
         {LANGS.map((l) => (
           <button
             key={l.code}
@@ -97,11 +97,11 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
       </div>
 
       {FIELDS.map((f) => (
-        <label key={f.key} style={{ display: 'block', marginBottom: '1rem' }}>
-          <span style={{ display: 'block', fontWeight: 600, marginBottom: '0.35rem', fontSize: '0.9rem' }}>{f.label}</span>
+        <label key={f.key} style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
+          <span style={{ display: 'block', fontWeight: 600, marginBottom: 'var(--space-1)', fontSize: 'var(--text-md)' }}>{f.label}</span>
           {f.long ? (
             <textarea
-              rows={f.key.endsWith('_body') ? 10 : 3}
+              rows={f.rows ?? (f.key.endsWith('_body') ? 10 : 3)}
               style={{ ...input, resize: 'vertical' }}
               value={texts[lang]?.[f.key] ?? ''}
               onChange={(e) => set(f.key, e.target.value)}
@@ -117,7 +117,7 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
         <Save size={16} /> {saving ? 'Saving...' : 'Save texts'}
       </button>
       {message && (
-        <p style={{ color: message.error ? '#ef4444' : 'var(--primary)', fontSize: '0.9rem', marginBottom: 0 }}>{message.text}</p>
+        <p style={{ color: message.error ? 'var(--danger)' : 'var(--primary)', fontSize: 'var(--text-md)', marginBottom: 0 }}>{message.text}</p>
       )}
     </section>
   );

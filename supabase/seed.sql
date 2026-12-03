@@ -1,32 +1,29 @@
--- Example study, to try EMA Hub end to end. Participants join with the clinic
--- code EXAMPLE-2027. Replace or delete it before running a real study.
---
--- Questionnaires: PHQ-8 and GAD-7 (Pfizer: free to use, no permission
--- needed) and a short daily check written for this example. Add licensed
--- instruments yourself, under your own licence.
+-- Universal EMA Example Study (Domain-Neutral)
+-- Join code: EXAMPLE-2027. Schedules start automatically upon enrollment (Day 0).
 
-insert into public.studies (id, name, clinic_code, participant_texts) values (
-  '10000000-0000-0000-0000-000000000001', 'Example study', 'EXAMPLE-2027',
+insert into public.studies (id, name, clinic_code, schedule_mode, participant_texts) values (
+  '10000000-0000-0000-0000-000000000001',
+  'Daily Wellbeing & Sleep Study',
+  'EXAMPLE-2027',
+  'enrollment',
   $json${
     "en": {
-      "consent_title": "Example study\nInformed consent",
-      "consent_body": "This is an example consent text. Replace it in the dashboard (Protocols → your study → Participant texts) with your study's approved consent: what the study is about, who runs it, what participants do and for how long, that taking part is voluntary and can be stopped at any time, and whom to contact.\n\nBy pressing \"I accept\" below, I confirm that I have read this text and the privacy notice and want to take part.",
-      "privacy_button": "Read the privacy notice",
+      "consent_title": "Daily Wellbeing & Sleep Study\nInformed Consent",
+      "consent_body": "This is an example informed consent notice for a longitudinal EMA research study. Replace it in the dashboard (Protocols → your study → Consent & GDPR Texts) with your institution's ethics-approved text describing the study purpose, duration, voluntary participation, right to withdraw at any time, and investigator contact details.\n\nBy pressing \"I accept\" below, I confirm that I have read the study information and privacy notice and consent to participate.",
+      "privacy_button": "Read the GDPR privacy notice",
       "accept_button": "I accept",
       "cancel_button": "Cancel",
-      "privacy_title": "Privacy notice",
-      "privacy_body": "This is an example privacy notice. Replace it with your study's notice: the data controller and contact person, the purpose and legal basis of processing, what data is collected, where it is stored and for how long, who it is shared with, and participants' rights under the GDPR.",
-      "session_date_subtitle": "Select the estimated date of your session. The app uses it to schedule your questionnaires before and after it."
+      "privacy_title": "Privacy Notice (GDPR)",
+      "privacy_body": "Replace this notice with your institution's data protection statement: controller identity, DPO contact, legal basis, de-identified storage under anonymous participant codes, retention period, and participant rights."
     },
     "fi": {
-      "consent_title": "Esimerkkitutkimus\nTietoon perustuva suostumus",
-      "consent_body": "Tämä on esimerkki suostumustekstistä. Korvaa se hallintapaneelissa (Protocols → tutkimuksesi → Participant texts) tutkimuksesi hyväksytyllä suostumustekstillä: mitä tutkimus koskee, kuka sen toteuttaa, mitä osallistujat tekevät ja kuinka pitkään, että osallistuminen on vapaaehtoista ja sen voi keskeyttää milloin tahansa, sekä keneen voi ottaa yhteyttä.\n\nPainamalla \"Hyväksyn\" vahvistan, että olen lukenut tämän tekstin ja tietosuojailmoituksen ja haluan osallistua.",
+      "consent_title": "Arjen hyvinvointi- ja uniseurantatutkimus\nTietoon perustuva suostumus",
+      "consent_body": "Tämä on esimerkki pitkittäisen EMA-päiväkirjatutkimuksen suostumustekstistä. Korvaa se hallintapaneelissa (Protocols → tutkimuksesi → Consent & GDPR Texts) tutkimuksesi hyväksytyllä tiedotteella.\n\nPainamalla \"Hyväksyn\" vahvistan lukeneeni tiedotteen ja tietosuojailmoituksen sekä haluavani osallistua.",
       "privacy_button": "Lue tietosuojailmoitus",
       "accept_button": "Hyväksyn",
       "cancel_button": "Peruuta",
       "privacy_title": "Tietosuojailmoitus",
-      "privacy_body": "Tämä on esimerkki tietosuojailmoituksesta. Korvaa se tutkimuksesi ilmoituksella: rekisterinpitäjä ja yhteyshenkilö, käsittelyn tarkoitus ja oikeusperuste, kerättävät tiedot, säilytyspaikka ja -aika, kenelle tietoja luovutetaan sekä osallistujan oikeudet tietosuoja-asetuksen mukaan.",
-      "session_date_subtitle": "Valitse sessiosi arvioitu päivämäärä. Sovellus ajoittaa sen perusteella kyselysi ennen sessiota ja sen jälkeen."
+      "privacy_body": "Korvaa tämä teksti organisaatiosi tietosuojailmoituksella: rekisterinpitäjä, yhteyshenkilö, käsittelyn oikeusperuste, anonyymi tunnistekoodi, säilytysaika ja tutkittavan oikeudet."
     }
   }$json$::jsonb
 );
@@ -35,66 +32,52 @@ insert into public.studies (id, name, clinic_code, participant_texts) values (
 
 insert into public.surveys (id, study_id, title, description, trigger_type, event_label, translations) values
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
-   'Daily check', 'Three quick questions about right now.', 'scheduled', null,
-   '{"fi": {"title": "Päivän tuntemukset", "description": "Kolme nopeaa kysymystä tästä hetkestä."}}'),
+   'Momentary Check-in', 'Four quick questions about your mood, energy, and stress right now.', 'scheduled', null,
+   '{"fi": {"title": "Hetkellinen vireys- ja mielialakysely", "description": "Neljä nopeaa kysymystä tämänhetkisestä voinnistasi."}}'),
   ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001',
-   'Questionnaire', 'Depression (PHQ-8) and anxiety (GAD-7).', 'scheduled', null, '{}'),
+   'Morning Sleep & Recovery Log', 'Short morning diary on sleep duration and restfulness.', 'scheduled', null,
+   '{"fi": {"title": "Aamuinen uni- ja palautumispäiväkirja", "description": "Lyhyt aamukysely unen kestosta ja palautumisesta."}}'),
   ('20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001',
-   'After the session', 'Fill this in when your session is over.', 'event', 'Session completed',
-   '{"fi": {"title": "Session jälkeen", "description": "Täytä tämä, kun sessiosi on päättynyt."}}');
+   'Log Momentary Note', 'Record a notable event, stressor, or activity whenever it happens.', 'event', 'Log Momentary Note',
+   '{"fi": {"title": "Kirjaa oma havainto", "description": "Tallenna merkittävä arjen tilanne tai kuormitustekijä silloin kun se tapahtuu.", "event_label": "Kirjaa oma havainto"}}');
 
--- Daily check: sliders 0–100
+-- Survey 1: Momentary Check-in (slider + likert + conditional open_text)
 insert into public.questions (survey_id, question_type, text, options, order_index, translations) values
-  ('20000000-0000-0000-0000-000000000001', 'slider', 'Right now, my mood is good.', '{"min": 0, "max": 100}', 1,
-   '{"fi": {"text": "Juuri nyt mielialani on hyvä.", "options": {"min": 0, "max": 100}}}'),
-  ('20000000-0000-0000-0000-000000000001', 'slider', 'Right now, I feel anxious.', '{"min": 0, "max": 100}', 2,
-   '{"fi": {"text": "Juuri nyt tunnen itseni ahdistuneeksi.", "options": {"min": 0, "max": 100}}}'),
-  ('20000000-0000-0000-0000-000000000001', 'slider', 'Right now, I feel connected to other people.', '{"min": 0, "max": 100}', 3,
-   '{"fi": {"text": "Juuri nyt tunnen yhteyttä muihin ihmisiin.", "options": {"min": 0, "max": 100}}}');
+  ('20000000-0000-0000-0000-000000000001', 'slider', 'How positive is your mood right now?',
+   '{"min": 0, "max": 100, "minLabel": "Very low", "maxLabel": "Very positive"}', 0,
+   '{"fi": {"text": "Kuinka hyvä mielialasi on juuri nyt?", "options": {"min": 0, "max": 100, "minLabel": "Erittäin matala", "maxLabel": "Erittäin hyvä"}}}'),
+  ('20000000-0000-0000-0000-000000000001', 'slider', 'How energetic and focused do you feel?',
+   '{"min": 0, "max": 100, "minLabel": "Exhausted", "maxLabel": "Fully alert"}', 1,
+   '{"fi": {"text": "Kuinka virkeäksi ja keskittyneeksi tunnet olosi?", "options": {"min": 0, "max": 100, "minLabel": "Uupunut", "maxLabel": "Täysin virkeä"}}}'),
+  ('20000000-0000-0000-0000-000000000001', 'likert', 'Right now, I feel stressed or overloaded.',
+   '{"scale": 5, "minLabel": "Strongly disagree", "maxLabel": "Strongly agree"}', 2,
+   '{"fi": {"text": "Tunnen itseni juuri nyt kuormittuneeksi tai stressaantuneeksi.", "options": {"scale": 5, "minLabel": "Täysin eri mieltä", "maxLabel": "Täysin samaa mieltä"}}}'),
+  ('20000000-0000-0000-0000-000000000001', 'open_text', 'What is contributing most to your stress right now?',
+   '{"is_optional": true, "show_if": {"question_order": 2, "operator": "gte", "value": 4}}', 3,
+   '{"fi": {"text": "Mikä kuormittaa sinua tällä hetkellä eniten?"}}');
 
--- PHQ-8 and GAD-7 (English)
-insert into public.questions (survey_id, question_type, text, options, order_index)
-select '20000000-0000-0000-0000-000000000002', q.type, q.text, q.options::jsonb, q.ord
-from (values
-  ('open_text', 'Over the last 2 weeks, how often have you been bothered by any of the following problems?', '{"is_instruction": true}', 1),
-  ('multiple_choice', 'Little interest or pleasure in doing things', null, 2),
-  ('multiple_choice', 'Feeling down, depressed, or hopeless', null, 3),
-  ('multiple_choice', 'Trouble falling or staying asleep, or sleeping too much', null, 4),
-  ('multiple_choice', 'Feeling tired or having little energy', null, 5),
-  ('multiple_choice', 'Poor appetite or overeating', null, 6),
-  ('multiple_choice', 'Feeling bad about yourself — or that you are a failure or have let yourself or your family down', null, 7),
-  ('multiple_choice', 'Trouble concentrating on things, such as reading the newspaper or watching television', null, 8),
-  ('multiple_choice', 'Moving or speaking so slowly that other people could have noticed? Or the opposite — being so fidgety or restless that you have been moving around a lot more than usual', null, 9),
-  ('open_text', 'Over the last 2 weeks, how often have you been bothered by the following problems?', '{"is_instruction": true}', 10),
-  ('multiple_choice', 'Feeling nervous, anxious or on edge', null, 11),
-  ('multiple_choice', 'Not being able to stop or control worrying', null, 12),
-  ('multiple_choice', 'Worrying too much about different things', null, 13),
-  ('multiple_choice', 'Trouble relaxing', null, 14),
-  ('multiple_choice', 'Being so restless that it is hard to sit still', null, 15),
-  ('multiple_choice', 'Becoming easily annoyed or irritable', null, 16),
-  ('multiple_choice', 'Feeling afraid as if something awful might happen', null, 17)
-) as q(type, text, options, ord);
-
-update public.questions
-set options = '{"choices": ["Not at all", "Several days", "More than half the days", "Nearly every day"], "allowMultiple": false}'
-where survey_id = '20000000-0000-0000-0000-000000000002' and question_type = 'multiple_choice';
-
--- After the session
+-- Survey 2: Morning Sleep Log (number + rating + multiple_choice)
 insert into public.questions (survey_id, question_type, text, options, order_index, translations) values
-  ('20000000-0000-0000-0000-000000000003', 'slider', 'How intense was your experience overall?', '{"min": 0, "max": 100}', 1,
-   '{"fi": {"text": "Kuinka voimakas kokemuksesi oli kaiken kaikkiaan?", "options": {"min": 0, "max": 100}}}'),
-  ('20000000-0000-0000-0000-000000000003', 'open_text', 'Anything you want to tell the research team? (optional)', null, 2,
-   '{"fi": {"text": "Haluatko kertoa tutkimusryhmälle jotain? (vapaaehtoinen)"}}');
+  ('20000000-0000-0000-0000-000000000002', 'number', 'Approximately how many hours did you sleep last night?',
+   '{"min": 0, "max": 16, "unit": "h"}', 0,
+   '{"fi": {"text": "Kuinka monta tuntia nukuit suurin piirtein viime yönä?", "options": {"min": 0, "max": 16, "unit": "h"}}}'),
+  ('20000000-0000-0000-0000-000000000002', 'rating', 'How restorative was your sleep overall?',
+   '{"scale": 5, "minLabel": "Poor", "maxLabel": "Restorative"}', 1,
+   '{"fi": {"text": "Kuinka palauttavaa unesi oli kokonaisuutena?", "options": {"scale": 5, "minLabel": "Heikko", "maxLabel": "Erittäin palauttava"}}}'),
+  ('20000000-0000-0000-0000-000000000002', 'multiple_choice', 'Did you wake up during the night?',
+   '{"choices": ["No awakenings", "Once briefly", "Several times"], "allowMultiple": false}', 2,
+   '{"fi": {"text": "Heräilitkö yön aikana?", "options": {"choices": ["En heräillyt", "Kerran lyhyesti", "Useita kertoja"], "allowMultiple": false}}}');
 
--- Protocol (times in UTC) ---------------------------------------------------------------
--- Before the session: the questionnaire 14 days before, and the daily check
--- every day from then on at a random time between 06:00 and 18:00.
--- The participant marks the session done by answering "After the session";
--- the post-session rules then replace the remaining ones: the daily check for
--- 30 more days and the questionnaire after 7 and 30 days.
-insert into public.study_protocols (study_id, survey_id, phase, offset_days, time_of_day, window_start, window_end, recurrence, recurrence_end_offset_days) values
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'pre_intervention', -14, '07:00', null, null, 'none', null),
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'pre_intervention', -14, null, '06:00', '18:00', 'daily', 0),
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'post_intervention', 1, null, '06:00', '18:00', 'daily', 30),
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'post_intervention', 7, '07:00', null, null, 'none', null),
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'post_intervention', 30, '07:00', null, null, 'none', null);
+-- Survey 3: Event-triggered Momentary Note
+insert into public.questions (survey_id, question_type, text, options, order_index, translations) values
+  ('20000000-0000-0000-0000-000000000003', 'multiple_choice', 'Where are you right now?',
+   '{"choices": ["Home", "Work / Campus", "Commuting / Outdoors", "Social setting"], "allowMultiple": false}', 0,
+   '{"fi": {"text": "Missä olet tällä hetkellä?", "options": {"choices": ["Kotona", "Töissä / Kampuksella", "Matkalla / Ulkona", "Sosiaalisessa tilanteessa"], "allowMultiple": false}}}'),
+  ('20000000-0000-0000-0000-000000000003', 'open_text', 'Briefly describe what happened or how you reacted:',
+   '{"is_optional": false}', 1,
+   '{"fi": {"text": "Kuvaile lyhyesti tilannetta tai havaintoasi:"}}');
+
+-- Enrollment-based Protocol (Day 0 -> Day 14) --------------------------------------
+insert into public.study_protocols (study_id, survey_id, phase, offset_days, time_of_day, window_start, window_end, recurrence, recurrence_end_offset_days, expiry_minutes) values
+  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'enrollment', 0, '07:00', null, null, 'daily', 14, 180),
+  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'enrollment', 0, null, '09:00', '20:00', 'daily', 14, 90);
