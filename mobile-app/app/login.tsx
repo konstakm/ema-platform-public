@@ -252,7 +252,8 @@ export default function LoginScreen() {
     }
 
     try {
-      await AsyncStorage.setItem('participant_code', upperCode);
+      // The database returns the code as stored (with its hyphen), whatever the person typed.
+      await AsyncStorage.setItem('participant_code', data.participant_code ?? upperCode);
       await AsyncStorage.setItem('participant_id', data.participant_id);
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         localStorage.setItem('participant_id', data.participant_id);
