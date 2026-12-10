@@ -10,8 +10,6 @@ interface ThemeContextValue {
   brandName: string;
   orgName: string;
   primaryColor: string;
-  accentColor: string;
-  colorScheme: ResolvedColorScheme;
   isDark: boolean;
   themePreference: ThemePreference;
   colors: BrandPalette;
@@ -25,8 +23,6 @@ const ThemeContext = createContext<ThemeContextValue>({
   brandName: BRAND.appName,
   orgName: BRAND.organizationName,
   primaryColor: BRAND.colors.sageDeep,
-  accentColor: BRAND.colors.sage,
-  colorScheme: 'light',
   isDark: false,
   themePreference: 'light',
   colors: BRAND.colors,
@@ -89,8 +85,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       brandName: BRAND.appName,
       orgName: BRAND.organizationName,
       primaryColor: colors.sageDeep,
-      accentColor: colors.sage,
-      colorScheme,
       isDark,
       themePreference,
       colors,
@@ -100,7 +94,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     [
       colors,
       chartColors,
-      colorScheme,
       isDark,
       themePreference,
       setThemePreference,

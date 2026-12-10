@@ -1,18 +1,19 @@
 import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getParticipantId } from '../utils/participantStorage';
 import { useRouter } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from './AppText';
 import { Button } from './Button';
 import { DraggableSheet } from './DraggableSheet';
+import { ChoiceButton } from './ChoiceButton';
 import { PressableScale } from './PressableScale';
 import { useToast } from './SwipeToast';
 import { supabase } from '../utils/supabase';
 import { clearParticipantDevice } from '../utils/clearLocalData';
 import { syncOfflineQueue } from '../utils/offlineQueue';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme, type ThemePreference } from '../constants/ThemeContext';
 
 interface LeaveStudySheetProps {
@@ -26,6 +27,53 @@ interface LeaveStudySheetProps {
  * - Two optional survey-style withdrawal questions (single choice + free text)
  * - Withdraw from study or sign out on this device only
  */
+const LANGUAGE_OPTIONS = [
+  { key: 'fi', label: 'FI' },
+  { key: 'en', label: 'EN' },
+] as const;
+
+/** A row of small pills where one option is active (theme, language). */
+function PrefPills<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { key: K; label: string }[];
+  value: K;
+  onChange: (key: K) => void;
+}) {
+  const { colors } = useTenantTheme();
+  return (
+    <View style={styles.prefPills}>
+      {options.map((opt) => {
+        const active = value === opt.key;
+        return (
+          <PressableScale
+            key={opt.key}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => {
+              Haptics.selectionAsync();
+              onChange(opt.key);
+            }}
+            contentStyle={[
+              styles.miniPill,
+              {
+                backgroundColor: active ? colors.ink : colors.surface,
+                borderColor: active ? colors.ink : colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.miniPillText, { color: active ? colors.onPrimary : colors.inkSecondary }]}>
+              {opt.label}
+            </Text>
+          </PressableScale>
+        );
+      })}
+    </View>
+  );
+}
+
 export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -47,7 +95,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
     onClose();
     // Send answers still waiting for a connection before they are deleted.
     await syncOfflineQueue().catch(() => {});
-    const pId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const pId = await getParticipantId().catch(() => null);
     await clearParticipantDevice(pId);
     showToast(toastText);
     router.replace('/login');
@@ -68,7 +116,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
     try {
       // Answers given before withdrawing are sent first, so none arrive after it.
       await syncOfflineQueue().catch(() => {});
-      const pId = await AsyncStorage.getItem('participant_id');
+      const pId = await getParticipantId();
       const reasonParts = [selectedReason, customReason.trim()].filter(Boolean);
       const reasonText = reasonParts.length > 0 ? reasonParts.join(' — ') : null;
       if (pId) {
@@ -115,38 +163,11 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
             <Text style={[styles.prefLabel, { color: colors.inkSecondary }]}>
               {t('dashboard.theme_label')}
             </Text>
-            <View style={styles.prefPills}>
-              {themeOptions.map((opt) => {
-                const active = themePreference === opt.key;
-                return (
-                  <PressableScale
-                    key={opt.key}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setThemePreference(opt.key);
-                    }}
-                    contentStyle={[
-                      styles.miniPill,
-                      {
-                        backgroundColor: active ? colors.ink : colors.surface,
-                        borderColor: active ? colors.ink : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.miniPillText,
-                        { color: active ? colors.onPrimary : colors.inkSecondary },
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </PressableScale>
-                );
-              })}
-            </View>
+            <PrefPills
+              options={themeOptions}
+              value={themePreference}
+              onChange={setThemePreference}
+            />
           </View>
 
           <View style={[styles.prefDivider, { backgroundColor: colors.border }]} />
@@ -155,38 +176,11 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
             <Text style={[styles.prefLabel, { color: colors.inkSecondary }]}>
               {t('dashboard.language_label')}
             </Text>
-            <View style={styles.prefPills}>
-              {(['fi', 'en'] as const).map((lng) => {
-                const active = (i18n.language === 'en' ? 'en' : 'fi') === lng;
-                return (
-                  <PressableScale
-                    key={lng}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      i18n.changeLanguage(lng);
-                    }}
-                    contentStyle={[
-                      styles.miniPill,
-                      {
-                        backgroundColor: active ? colors.ink : colors.surface,
-                        borderColor: active ? colors.ink : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.miniPillText,
-                        { color: active ? colors.onPrimary : colors.inkSecondary },
-                      ]}
-                    >
-                      {lng.toUpperCase()}
-                    </Text>
-                  </PressableScale>
-                );
-              })}
-            </View>
+            <PrefPills
+              options={LANGUAGE_OPTIONS}
+              value={i18n.language === 'en' ? 'en' : 'fi'}
+              onChange={(lng) => i18n.changeLanguage(lng)}
+            />
           </View>
         </View>
 
@@ -212,42 +206,12 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
             {withdrawalReasons.map((reason) => {
               const selected = selectedReason === reason;
               return (
-                <PressableScale
+                <ChoiceButton
                   key={reason}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setSelectedReason(selected ? null : reason);
-                  }}
-                  contentStyle={[
-                    styles.choiceBtn,
-                    {
-                      backgroundColor: selected ? colors.ink : colors.surfaceMuted,
-                      borderColor: selected ? colors.ink : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.choiceText,
-                      {
-                        color: selected ? colors.onPrimary : colors.ink,
-                        fontWeight: selected ? '600' : '500',
-                      },
-                    ]}
-                  >
-                    {reason}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.choiceTick,
-                      { color: selected ? colors.onPrimary : 'transparent' },
-                    ]}
-                  >
-                    ✓
-                  </Text>
-                </PressableScale>
+                  label={reason}
+                  selected={selected}
+                  onPress={() => setSelectedReason(selected ? null : reason)}
+                />
               );
             })}
           </View>
@@ -357,7 +321,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.45,
     marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   desc: {
     fontSize: 13.5,
@@ -377,7 +341,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '700',
     letterSpacing: 0.7,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   optionalTag: {
     fontSize: 11.5,
@@ -388,30 +352,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.25,
     lineHeight: 22,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   optionsList: {
     gap: 8,
-  },
-  choiceBtn: {
-    minHeight: 46,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  choiceText: {
-    flex: 1,
-    fontSize: 14.5,
-    lineHeight: 20,
-  },
-  choiceTick: {
-    fontSize: 14,
-    fontWeight: '700',
   },
   noteInput: {
     minHeight: 86,

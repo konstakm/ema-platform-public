@@ -169,10 +169,7 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
               accessibilityState={{ selected: isFocused }}
               accessibilityLabel={label}
               onPress={onPress}
-              style={[
-                styles.tabBtn,
-                Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null,
-              ]}
+              style={styles.tabBtn}
             >
               <Text
                 numberOfLines={1}

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
+import { getParticipantId } from './participantStorage';
 
 const QUEUE_KEY = 'ema_offline_queue';
 const SURVEY_CACHE_PREFIX = 'ema_survey_cache_';
@@ -134,7 +135,7 @@ export const syncOfflineQueue = async (): Promise<{ synced: number; remaining: n
     const progress = new Map<string, OfflineJob['done']>();
     // Answers belong to the participant who gave them. After someone else
     // joins on this device they can never be sent, so they are dropped.
-    const currentParticipant = await AsyncStorage.getItem('participant_id');
+    const currentParticipant = await getParticipantId();
 
     for (const job of queue) {
       if (job.participantId && job.participantId !== currentParticipant) {

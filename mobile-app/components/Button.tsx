@@ -7,13 +7,12 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Feather } from '@expo/vector-icons';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT } from '../constants/motion';
 import { Text } from './AppText';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'terracotta' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'terracotta';
 export type ButtonSize = 'md' | 'sm';
 export type ButtonSubmitState = 'idle' | 'sending' | 'sent';
 
@@ -26,9 +25,6 @@ interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
   sendingLabel?: string;
   sentLabel?: string;
   showArrow?: boolean;
-  icon?: keyof typeof Feather.glyphMap;
-  /** Icon placement relative to the label. */
-  iconPosition?: 'start' | 'end';
   style?: StyleProp<ViewStyle>;
 }
 
@@ -47,8 +43,6 @@ export function Button({
   sendingLabel = 'Sending…',
   sentLabel = 'Sent ✓',
   showArrow = false,
-  icon,
-  iconPosition = 'end',
   disabled,
   style,
   onPressIn,
@@ -73,7 +67,6 @@ export function Button({
     secondary: { bg: colors.surface, fg: colors.ink, border: colors.border },
     ghost: { bg: 'transparent', fg: colors.inkSecondary, border: 'transparent' },
     terracotta: { bg: colors.warm, fg: colors.onWarm, border: colors.warm },
-    danger: { bg: colors.dangerBg, fg: colors.danger, border: 'transparent' },
   };
 
   const c =
@@ -109,7 +102,11 @@ export function Button({
     };
   });
 
-  const iconEl = icon ? <Feather name={icon} size={size === 'sm' ? 15 : 17} color={c.fg} /> : null;
+  const labelStyle = {
+    color: c.fg,
+    fontSize: size === 'sm' ? BRAND.fontSize.md : BRAND.fontSize.base,
+    fontWeight: '600' as const,
+  };
   const activeText =
     effectiveState === 'sending' ? sendingLabel : effectiveState === 'sent' ? sentLabel : label;
 
@@ -167,43 +164,20 @@ export function Button({
           {effectiveState === 'sending' ? (
             <>
               <ActivityIndicator size="small" color={c.fg} />
-              <Text
-                style={{
-                  color: c.fg,
-                  fontSize: size === 'sm' ? BRAND.fontSize.md : BRAND.fontSize.base,
-                  fontWeight: '600',
-                }}
-              >
+              <Text style={labelStyle}>
                 {activeText}
               </Text>
             </>
           ) : (
             <>
-              {iconPosition === 'start' && effectiveState === 'idle' && iconEl}
-              <Text
-                style={{
-                  color: c.fg,
-                  fontSize: size === 'sm' ? BRAND.fontSize.md : BRAND.fontSize.base,
-                  fontWeight: '600',
-                }}
-              >
+              <Text style={labelStyle}>
                 {activeText}
               </Text>
               {effectiveState === 'idle' && showArrow ? (
                 <Animated.View style={arrowAnimStyle}>
-                  <Text
-                    style={{
-                      color: c.fg,
-                      fontSize: size === 'sm' ? BRAND.fontSize.md : BRAND.fontSize.base,
-                      fontWeight: '600',
-                    }}
-                  >
-                    →
-                  </Text>
+                  <Text style={labelStyle}>→</Text>
                 </Animated.View>
-              ) : (
-                iconPosition === 'end' && effectiveState === 'idle' && iconEl
-              )}
+              ) : null}
             </>
           )}
         </Animated.View>

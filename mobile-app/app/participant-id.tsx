@@ -13,7 +13,8 @@ import { useToast } from '../components/SwipeToast';
 import { supabase } from '../utils/supabase';
 import { PENDING_CODE_KEY } from '../utils/clearLocalData';
 import { registerWebPush } from '../utils/webPush';
-import { BRAND } from '../constants/brand';
+import { saveParticipant } from '../utils/participantStorage';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function ParticipantIdScreen() {
@@ -51,20 +52,16 @@ export default function ParticipantIdScreen() {
 
   const handleCopy = () => {
     if (!participantCode) return;
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard
-        .writeText(participantCode)
-        .then(() => {
-          setCopied(true);
-          showToast(t('participant_id.copied_toast', { code: participantCode }));
-          setTimeout(() => setCopied(false), 3000);
-        })
-        .catch(() => {});
-    } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const markCopied = () => {
       setCopied(true);
       showToast(t('participant_id.copied_toast', { code: participantCode }));
       setTimeout(() => setCopied(false), 3000);
+    };
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(participantCode).then(markCopied).catch(() => {});
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      markCopied();
     }
   };
 
@@ -89,21 +86,11 @@ export default function ParticipantIdScreen() {
     }
 
     try {
-      await AsyncStorage.setItem('participant_code', data.access_code);
-      await AsyncStorage.setItem('participant_id', data.id);
+      await saveParticipant(data.id, data.access_code);
       await AsyncStorage.removeItem(PENDING_CODE_KEY);
 
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        localStorage.setItem('participant_id', data.id);
-      }
-
-      if (Platform.OS === 'web') {
-        await registerWebPush();
-      }
-
-      if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
+      if (Platform.OS === 'web') await registerWebPush();
+      else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
       const mode = (data as any)?.studies?.schedule_mode || 'enrollment';
       if (mode === 'anchor_event') {
@@ -259,7 +246,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   backPill: {
     minHeight: 34,
@@ -278,7 +265,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   idBox: {
     paddingVertical: 18,
@@ -291,7 +278,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '700',
     letterSpacing: 2.6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   subtitle: {
     fontSize: 13.5,

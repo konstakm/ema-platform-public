@@ -39,22 +39,30 @@ export function useHomeWebSignals(refetch: () => void) {
     };
     const reload = () => refetchRef.current();
 
-    let lastState = AppState.currentState;
-    const appStateSub = AppState.addEventListener('change', (next) => {
-      if (/inactive|background/.test(lastState) && next === 'active') reload();
-      lastState = next;
-    });
-
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return () => appStateSub.remove();
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      let lastState = AppState.currentState;
+      const appStateSub = AppState.addEventListener('change', (next) => {
+        if (/inactive|background/.test(lastState) && next === 'active') reload();
+        lastState = next;
+      });
+      return () => appStateSub.remove();
+    }
 
     checkPermission();
     registerWebPush().then(checkPermission);
     const hasSW = 'serviceWorker' in navigator;
     if (hasSW) navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update()));
 
+    // On web AppState is built on visibilitychange, so it is not used here.
+    // Returning to the tab fires visibilitychange and usually focus as well:
+    // reload once for both.
+    let lastResumeAt = 0;
     const onFocus = () => {
       if (document.visibilityState !== 'visible') return;
       checkPermission();
+      const now = Date.now();
+      if (now - lastResumeAt < 1000) return;
+      lastResumeAt = now;
       reload();
     };
     const onSWMessage = (event: MessageEvent) => {
@@ -65,7 +73,6 @@ export function useHomeWebSignals(refetch: () => void) {
     if (hasSW) navigator.serviceWorker.addEventListener('message', onSWMessage);
 
     return () => {
-      appStateSub.remove();
       document.removeEventListener('visibilitychange', onFocus);
       window.removeEventListener('focus', onFocus);
       if (hasSW) navigator.serviceWorker.removeEventListener('message', onSWMessage);

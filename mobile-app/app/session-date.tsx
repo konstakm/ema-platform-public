@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getParticipantId } from '../utils/participantStorage';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../components/AppText';
 import { Button } from '../components/Button';
 import { supabase } from '../utils/supabase';
 import { studyText, textsForOwnStudy } from '../utils/studyTexts';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function SessionDateScreen() {
@@ -39,7 +39,7 @@ export default function SessionDateScreen() {
     setErrorText(null);
 
     try {
-      const pId = await AsyncStorage.getItem('participant_id');
+      const pId = await getParticipantId();
       if (!pId) throw new Error('No participant ID found');
 
       const { error } = await supabase.rpc('schedule_pre_intervention', {
@@ -186,14 +186,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   title: {
     fontSize: 24,
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   subtitle: {
     fontSize: 14,

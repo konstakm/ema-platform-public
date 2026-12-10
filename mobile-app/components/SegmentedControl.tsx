@@ -98,10 +98,7 @@ export function SegmentedControl<T extends string>({
                   onChange(opt.key);
                 }
               }}
-              style={[
-                styles.btn,
-                Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null,
-              ]}
+              style={styles.btn}
             >
               <Text
                 numberOfLines={1}

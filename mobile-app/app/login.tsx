@@ -8,7 +8,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Feather } from '@expo/vector-icons';
@@ -23,8 +22,9 @@ import { SunburstMark } from '../components/SunburstMark';
 import { useToast } from '../components/SwipeToast';
 import { supabase, anonymousUserForCodeEntry } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
+import { saveParticipant } from '../utils/participantStorage';
 import { extractStudyCode, isPlausibleCode } from '../utils/studyCode';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT } from '../constants/motion';
 
@@ -146,16 +146,12 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     setErrorText(null);
-    const upperCode = extractStudyCode(code);
-    if (!isPlausibleCode(upperCode)) {
-      triggerShake();
-      setErrorText(t('login.error_invalid_code_short'));
-      return;
-    }
     const fail = (msg: string) => {
       triggerShake();
       setErrorText(t(msg));
     };
+    const upperCode = extractStudyCode(code);
+    if (!isPlausibleCode(upperCode)) return fail('login.error_invalid_code_short');
 
     setLoading(true);
     try {
@@ -182,9 +178,7 @@ export default function LoginScreen() {
       if (data.language) await i18n.changeLanguage(data.language);
 
       try {
-        await AsyncStorage.setItem('participant_code', data.participant_code ?? upperCode);
-        await AsyncStorage.setItem('participant_id', data.participant_id);
-        if (Platform.OS === 'web') localStorage.setItem('participant_id', data.participant_id);
+        await saveParticipant(data.participant_id, data.participant_code ?? upperCode);
       } catch {
         setErrorText(t('login.error_save_failed'));
         return;
@@ -401,7 +395,7 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize.xl,
     fontWeight: '700',
     letterSpacing: -0.4,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },  card: {
     padding: BRAND.space[6],
     borderRadius: BRAND.radius.card,
@@ -422,7 +416,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 34,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   subtitle: {
     fontSize: 15,
@@ -452,7 +446,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: 1.3,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   codeActions: {
     flexDirection: 'row',

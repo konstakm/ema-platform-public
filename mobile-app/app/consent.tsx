@@ -27,7 +27,7 @@ import { PENDING_CODE_KEY } from '../utils/clearLocalData';
 import { supabase } from '../utils/supabase';
 import { CONSENT_TEXTS } from '../constants/consentTexts';
 import { studyText, textsForClinicCode } from '../utils/studyTexts';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT } from '../constants/motion';
 
@@ -281,10 +281,7 @@ export default function ConsentScreen() {
             onPressOut={() => {
               boxScale.set(withTiming(1, { duration: 150, easing: EASE_OUT }));
             }}
-            style={[
-              styles.agreeRow,
-              Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null,
-            ]}
+            style={styles.agreeRow}
           >
             <Animated.View
               style={[
@@ -414,14 +411,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   title: {
     fontSize: 24,
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   highlightsWrap: {
     gap: BRAND.space[2],

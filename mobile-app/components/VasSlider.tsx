@@ -2,7 +2,7 @@ import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import * as Haptics from '../utils/haptics';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { Text } from './AppText';
 
@@ -69,7 +69,7 @@ export function VasSlider({
               {
                 color: touched ? colors.onPrimary : colors.inkMuted,
                 fontVariant: ['tabular-nums'],
-                fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+                fontFamily: FONT.display,
               },
             ]}
           >

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -6,19 +6,15 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readParticipant } from '../../utils/participantStorage';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../../components/AppText';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
+import { TabScreenHeader } from '../../components/TabScreenHeader';
+import { ProgressBar } from '../../components/ProgressBar';
 import { PressableScale } from '../../components/PressableScale';
 import { useToast } from '../../components/SwipeToast';
 import { TopScrollFade } from '../../components/TopScrollFade';
@@ -26,9 +22,10 @@ import { TrajectoryChart } from '../../components/TrajectoryChart';
 import { buildMetrics, buildReportCsv, computeAdherence, type ReportRow } from '../../utils/reportData';
 import { fetchAll } from '../../utils/fetchAll';
 import { supabase } from '../../utils/supabase';
-import { BRAND } from '../../constants/brand';
+import { formatCount } from '../../utils/format';
+import { BRAND, FONT } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
-import { DimmedContent, EASE_OUT } from '../../constants/motion';
+import { DimmedContent } from '../../constants/motion';
 
 export default function ReportScreen() {
   const [loading, setLoading] = useState(true);
@@ -36,7 +33,6 @@ export default function ReportScreen() {
   const [sessionDate, setSessionDate] = useState<Date | null>(null);
   const [participantCode, setParticipantCode] = useState<string | null>(null);
   const [adherence, setAdherence] = useState({ entries: 0, open: 0, rate: 100 });
-  const [barWidth, setBarWidth] = useState(0);
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
   const latestLoad = useRef(0);
 
@@ -44,9 +40,7 @@ export default function ReportScreen() {
   const { t, i18n } = useTranslation();
   const { colors } = useTenantTheme();
   const { showToast } = useToast();
-  const reduced = useReducedMotion();
 
-  const adherenceFillW = useSharedValue(0);
   // Read through a ref so a new toast or translate function does not reload the report.
   const notifyFailure = useRef(() => {});
   notifyFailure.current = () => showToast(t('report.load_failed'));
@@ -55,10 +49,7 @@ export default function ReportScreen() {
     const load = ++latestLoad.current;
     setLoading(true);
     try {
-      const [pId, pCode] = await Promise.all([
-        AsyncStorage.getItem('participant_id'),
-        AsyncStorage.getItem('participant_code'),
-      ]);
+      const { id: pId, code: pCode } = await readParticipant();
       if (load !== latestLoad.current) return;
       setParticipantCode(pCode);
       if (!pId) return;
@@ -99,19 +90,6 @@ export default function ReportScreen() {
     }, [fetchReportData])
   );
 
-  useEffect(() => {
-    const target = barWidth * Math.max(0, Math.min(1, adherence.rate / 100));
-    if (reduced) {
-      adherenceFillW.set(target);
-    } else {
-      adherenceFillW.set(withTiming(target, { duration: 280, easing: EASE_OUT }));
-    }
-  }, [adherenceFillW, adherence.rate, barWidth, reduced]);
-
-  const adherenceFillStyle = useAnimatedStyle(() => ({
-    width: adherenceFillW.get(),
-  }));
-
   const metrics = useMemo(() => buildMetrics(rawData, i18n.language), [rawData, i18n.language]);
 
   const downloadCSV = () => {
@@ -132,8 +110,7 @@ export default function ReportScreen() {
     showToast(t('report.export_toast'));
   };
 
-  const fmtNum = (n: number) =>
-    new Intl.NumberFormat(i18n.language === 'fi' ? 'fi-FI' : 'en-US').format(n);
+  const fmtNum = (n: number) => formatCount(n, i18n.language);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
@@ -150,41 +127,13 @@ export default function ReportScreen() {
           ]}
         >
           {/* Editorial Header */}
-          <View style={styles.edHeader}>
-            <View style={styles.edHeaderLeft}>
-              <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
-                {participantCode
-                  ? t('dashboard.participant_kicker', { code: participantCode })
-                  : t('dashboard.participant_anon')}
-              </Text>
-              <Text style={[styles.edGreeting, { color: colors.ink }]}>
-                {t('report.title')}
-              </Text>
-              <Text style={[styles.edSub, { color: colors.inkMuted }]}>
-                {t('report.subtitle')}
-              </Text>
-            </View>
-
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={t('dashboard.account')}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setLeaveSheetOpen(true);
-              }}
-              contentStyle={[
-                styles.leavePill,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.leavePillText, { color: colors.inkSecondary }]}>
-                {t('dashboard.leave_pill')}
-              </Text>
-            </PressableScale>
-          </View>
+          <TabScreenHeader
+            participantCode={participantCode}
+            title={t('report.title')}
+            subtitle={t('report.subtitle')}
+            onLeave={() => setLeaveSheetOpen(true)}
+            style={{ marginBottom: 2 }}
+          />
 
           {loading ? (
             <View style={styles.center}>
@@ -216,18 +165,7 @@ export default function ReportScreen() {
                   </Text>
                 </View>
 
-                <View
-                  onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-                  style={[styles.progressTrack, { backgroundColor: colors.border }]}
-                >
-                  <Animated.View
-                    style={[
-                      styles.progressFill,
-                      { backgroundColor: colors.sageDeep },
-                      adherenceFillStyle,
-                    ]}
-                  />
-                </View>
+                <ProgressBar ratio={adherence.rate / 100} duration={280} />
 
                 <Text
                   style={[
@@ -304,51 +242,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: BRAND.space[5],
     gap: 14,
   },
-  edHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingTop: 4,
-    marginBottom: 2,
-  },
-  edHeaderLeft: {
-    flex: 1,
-    minWidth: 0,
-  },
-  participantKicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
-  },
-  edGreeting: {
-    fontSize: 30,
-    fontWeight: '700',
-    letterSpacing: -0.9,
-    lineHeight: 33,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  edSub: {
-    marginTop: 6,
-    fontSize: 13.5,
-    lineHeight: 19,
-  },
-  leavePill: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: 14,
-    borderRadius: BRAND.radius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  leavePillText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
   center: {
     paddingVertical: 48,
     justifyContent: 'center',
@@ -373,20 +266,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '700',
     letterSpacing: -0.8,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: BRAND.radius.pill,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  progressFill: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: BRAND.radius.pill,
+    fontFamily: FONT.display,
   },
   adherenceMeta: {
     fontSize: 12.5,

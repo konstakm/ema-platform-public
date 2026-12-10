@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { TOKENS } from './tokens.generated';
 
 /**
@@ -6,9 +7,6 @@ import { TOKENS } from './tokens.generated';
  * Synced with `web-dashboard/src/config/brand.ts` — edit once per institutional
  * deployment or override via EXPO_PUBLIC_BRAND_* environment variables.
  */
-
-export const BRAND_CHART = TOKENS.chart;
-export const BRAND_CHART_DARK = TOKENS.chartDark;
 
 export type BrandPalette = {
   [K in keyof typeof TOKENS.colors]: string;
@@ -21,8 +19,6 @@ export const BRAND = {
   appName: process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Hub',
   organizationName:
     process.env.EXPO_PUBLIC_BRAND_ORG || 'Research study app',
-  privacyBadge:
-    process.env.EXPO_PUBLIC_BRAND_PRIVACY_BADGE || '100% Anonymous Study Participation',
   // Values come from design-tokens/tokens.json (node scripts/build-tokens.mjs).
   colors: { ...TOKENS.colors } as BrandPalette,
   darkColors: { ...TOKENS.darkColors } as BrandPalette,
@@ -32,5 +28,11 @@ export const BRAND = {
   radius: { ...TOKENS.radius },
   space: { ...TOKENS.space },
   fontSize: { ...TOKENS.fontSize },
-  motion: { ...TOKENS.motion },
 };
+
+/**
+ * Font families for StyleSheets. The web build loads the brand fonts;
+ * native uses the system font, so these are undefined there.
+ */
+export const FONT: { body?: string; display?: string; mono?: string } =
+  Platform.OS === 'web' ? TOKENS.fonts : {};

@@ -13,6 +13,7 @@ import { SheetDimProvider } from '../constants/motion';
 import { SwipeToastProvider } from '../components/SwipeToast';
 // Side effect: captures the browser's install prompt before any screen mounts
 import '../utils/installPrompt';
+import { PARTICIPANT_CODE_KEY } from '../utils/participantStorage';
 
 function AppShell() {
   const [isReady, setIsReady] = useState(false);
@@ -25,7 +26,7 @@ function AppShell() {
   useEffect(() => {
     async function checkAuth() {
       try {
-        const storedCode = await AsyncStorage.getItem('participant_code');
+        const storedCode = await AsyncStorage.getItem(PARTICIPANT_CODE_KEY);
         // A stored code without a session (expired or removed) is not signed in.
         const { data: sessionData } = await supabase.auth.getSession();
         const code = storedCode && sessionData.session ? storedCode : null;

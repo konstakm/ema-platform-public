@@ -8,13 +8,14 @@ import {
   View,
 } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readParticipant } from '../../utils/participantStorage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from 'expo-router';
 import { Text, TextInput } from '../../components/AppText';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
+import { TabScreenHeader } from '../../components/TabScreenHeader';
 import { PressableScale } from '../../components/PressableScale';
 import { useToast } from '../../components/SwipeToast';
 import { TopScrollFade } from '../../components/TopScrollFade';
@@ -24,6 +25,15 @@ import { formatTime, localeFor } from '../../utils/format';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent } from '../../constants/motion';
+
+async function fetchMessages(pId: string) {
+  const { data } = await supabase
+    .from('chat_messages')
+    .select('*')
+    .eq('participant_id', pId)
+    .order('created_at', { ascending: true });
+  return data;
+}
 
 export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
@@ -45,11 +55,7 @@ export default function ChatScreen() {
 
   // Live updates stop while the phone has the app in the background.
   const refetch = useCallback(async (pId: string) => {
-    const { data } = await supabase
-      .from('chat_messages')
-      .select('*')
-      .eq('participant_id', pId)
-      .order('created_at', { ascending: true });
+    const data = await fetchMessages(pId);
     if (data) setMessages((prev) => mergeMessages(prev, data));
   }, []);
 
@@ -60,18 +66,11 @@ export default function ChatScreen() {
         refetch(participantId);
       };
       refresh();
+      // On web AppState follows document.visibilitychange, so this covers both.
       const subscription = AppState.addEventListener('change', (state) => {
         if (state === 'active') refresh();
       });
-      const web = Platform.OS === 'web' && typeof document !== 'undefined';
-      const onVisible = () => {
-        if (document.visibilityState === 'visible') refresh();
-      };
-      if (web) document.addEventListener('visibilitychange', onVisible);
-      return () => {
-        subscription.remove();
-        if (web) document.removeEventListener('visibilitychange', onVisible);
-      };
+      return () => subscription.remove();
     }, [participantId, refetch])
   );
 
@@ -80,21 +79,13 @@ export default function ChatScreen() {
     let channel: ReturnType<typeof supabase.channel> | null = null;
 
     async function loadChat() {
-      const [pId, pCode] = await Promise.all([
-        AsyncStorage.getItem('participant_id'),
-        AsyncStorage.getItem('participant_code'),
-      ]);
+      const { id: pId, code: pCode } = await readParticipant();
       if (!active) return;
       setParticipantId(pId);
       setParticipantCode(pCode);
       if (!pId) return;
 
-      const { data } = await supabase
-        .from('chat_messages')
-        .select('*')
-        .eq('participant_id', pId)
-        .order('created_at', { ascending: true });
-
+      const data = await fetchMessages(pId);
       if (active && data) {
         initialIdsRef.current = new Set(data.map((m: any) => m.id));
         setMessages(data);
@@ -163,7 +154,8 @@ export default function ChatScreen() {
     }
   };
 
-  const renderMessage = ({ item }: { item: any }) => {
+  // Stable between keystrokes, so typing does not re-render every message.
+  const renderMessage = useCallback(({ item }: { item: any }) => {
     const isMe = item.sender_type === 'participant';
     const isNew = !initialIdsRef.current.has(item.id);
     const date = new Date(item.created_at);
@@ -221,7 +213,7 @@ export default function ChatScreen() {
         </Text>
       </Animated.View>
     );
-  };
+  }, [colors, i18n.language, reduced]);
 
   const canSend = Boolean(inputText.trim());
 
@@ -251,41 +243,13 @@ export default function ChatScreen() {
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             ListHeaderComponent={
-              <View style={styles.edHeader}>
-                <View style={styles.edHeaderLeft}>
-                  <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
-                    {participantCode
-                      ? t('dashboard.participant_kicker', { code: participantCode })
-                      : t('dashboard.participant_anon')}
-                  </Text>
-                  <Text style={[styles.edGreeting, { color: colors.ink }]}>
-                    {t('chat.title')}
-                  </Text>
-                  <Text style={[styles.edSub, { color: colors.inkMuted }]}>
-                    {t('chat.subtitle')}
-                  </Text>
-                </View>
-
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={t('dashboard.account')}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setLeaveSheetOpen(true);
-                  }}
-                  contentStyle={[
-                    styles.leavePill,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.leavePillText, { color: colors.inkSecondary }]}>
-                    {t('dashboard.leave_pill')}
-                  </Text>
-                </PressableScale>
-              </View>
+              <TabScreenHeader
+                participantCode={participantCode}
+                title={t('chat.title')}
+                subtitle={t('chat.subtitle')}
+                onLeave={() => setLeaveSheetOpen(true)}
+                style={{ marginBottom: 18 }}
+              />
             }
             ListEmptyComponent={
               <View
@@ -370,51 +334,6 @@ const styles = StyleSheet.create({
   list: {
     paddingHorizontal: BRAND.space[5],
     flexGrow: 1,
-  },
-  edHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingTop: 4,
-    marginBottom: 18,
-  },
-  edHeaderLeft: {
-    flex: 1,
-    minWidth: 0,
-  },
-  participantKicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
-  },
-  edGreeting: {
-    fontSize: 30,
-    fontWeight: '700',
-    letterSpacing: -0.9,
-    lineHeight: 33,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  edSub: {
-    marginTop: 6,
-    fontSize: 13.5,
-    lineHeight: 19,
-  },
-  leavePill: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: 14,
-    borderRadius: BRAND.radius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  leavePillText: {
-    fontSize: 12.5,
-    fontWeight: '600',
   },
   emptyCard: {
     marginTop: 24,

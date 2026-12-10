@@ -18,8 +18,6 @@ export interface PressableScaleProps extends Omit<PressableProps, 'style'> {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
-  scaleTo?: number;
-  translateYTo?: number;
 }
 
 /**
@@ -32,8 +30,6 @@ export function PressableScale({
   children,
   style,
   contentStyle,
-  scaleTo = 0.97,
-  translateYTo = 1.5,
   disabled,
   onPressIn,
   onPressOut,
@@ -53,8 +49,8 @@ export function PressableScale({
     }
     return {
       transform: [
-        { translateY: p * translateYTo },
-        { scale: 1 - p * (1 - scaleTo) },
+        { translateY: p * 1.5 },
+        { scale: 1 - p * 0.03 },
       ],
     };
   });

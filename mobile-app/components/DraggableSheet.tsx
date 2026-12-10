@@ -68,10 +68,6 @@ export function DraggableSheet({
     setRendered(false);
   }, []);
 
-  const triggerClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
-
   useEffect(() => {
     if (visible) {
       setRendered(true);
@@ -144,12 +140,12 @@ export function DraggableSheet({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        triggerClose();
+        onClose();
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [visible, triggerClose]);
+  }, [visible, onClose]);
 
   const pan = useMemo(
     () =>
@@ -182,7 +178,7 @@ export function DraggableSheet({
                 (finished) => {
                   if (finished) {
                     scheduleOnRN(finishUnmount);
-                    scheduleOnRN(triggerClose);
+                    scheduleOnRN(onClose);
                   }
                 }
               )
@@ -200,7 +196,7 @@ export function DraggableSheet({
             }
           }
         }),
-    [translateY, startContextY, sheetHeight, finishUnmount, triggerClose]
+    [translateY, startContextY, sheetHeight, finishUnmount, onClose]
   );
 
   const backdropStyle = useAnimatedStyle(() => {
@@ -242,7 +238,7 @@ export function DraggableSheet({
           accessibilityRole="button"
           accessibilityLabel="Dismiss sheet"
           style={StyleSheet.absoluteFill}
-          onPress={triggerClose}
+          onPress={onClose}
         />
       </Animated.View>
 
