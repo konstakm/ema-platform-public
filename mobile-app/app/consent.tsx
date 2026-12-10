@@ -294,10 +294,7 @@ export default function ConsentScreen() {
             onPressOut={() => {
               boxScale.set(withTiming(1, { duration: 150, easing: EASE_OUT }));
             }}
-            style={[
-              styles.agreeRow,
-              Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null,
-            ]}
+            style={styles.agreeRow}
           >
             <Animated.View
               style={[

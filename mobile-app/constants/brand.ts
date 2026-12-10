@@ -7,9 +7,6 @@ import { TOKENS } from './tokens.generated';
  * deployment or override via EXPO_PUBLIC_BRAND_* environment variables.
  */
 
-export const BRAND_CHART = TOKENS.chart;
-export const BRAND_CHART_DARK = TOKENS.chartDark;
-
 export type BrandPalette = {
   [K in keyof typeof TOKENS.colors]: string;
 };
@@ -21,8 +18,6 @@ export const BRAND = {
   appName: process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Survey Studio',
   organizationName:
     process.env.EXPO_PUBLIC_BRAND_ORG || 'Research study app',
-  privacyBadge:
-    process.env.EXPO_PUBLIC_BRAND_PRIVACY_BADGE || '100% Anonymous Study Participation',
   // Values come from design-tokens/tokens.json (node scripts/build-tokens.mjs).
   colors: { ...TOKENS.colors } as BrandPalette,
   darkColors: { ...TOKENS.darkColors } as BrandPalette,

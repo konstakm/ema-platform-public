@@ -147,16 +147,12 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     setErrorText(null);
-    const upperCode = extractStudyCode(code);
-    if (!isPlausibleCode(upperCode)) {
-      triggerShake();
-      setErrorText(t('login.error_invalid_code_short'));
-      return;
-    }
     const fail = (msg: string) => {
       triggerShake();
       setErrorText(t(msg));
     };
+    const upperCode = extractStudyCode(code);
+    if (!isPlausibleCode(upperCode)) return fail('login.error_invalid_code_short');
 
     setLoading(true);
     try {

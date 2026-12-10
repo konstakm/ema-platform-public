@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -18,31 +18,22 @@ Notifications.setNotificationHandler({
 });
 
 export function usePushNotifications() {
-  const [expoPushToken, setExpoPushToken] = useState('');
-  const [notification, setNotification] = useState<any>(false);
-  const notificationListener = useRef<any>(null);
-  const responseListener = useRef<any>(null);
-
   const router = useRouter();
+
+  // A native notification carries the check-in to open in its data.
+  const openFromNotification = (data: Record<string, unknown> | undefined) => {
+    const surveyId = data?.surveyId;
+    if (!surveyId) return;
+    const scheduleId = data?.scheduleId;
+    router.push(scheduleId ? `/survey/${surveyId}?scheduleId=${scheduleId}` : `/survey/${surveyId}`);
+  };
+
   useEffect(() => {
     if (Platform.OS !== 'web') {
       Notifications.getLastNotificationResponseAsync()
         .then((response) => {
-          if (
-            response &&
-            response.notification.request.content.data?.surveyId &&
-            response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER
-          ) {
-            const surveyId = response.notification.request.content.data.surveyId;
-            const scheduleId = response.notification.request.content.data.scheduleId;
-
-            if (surveyId) {
-              if (scheduleId) {
-                router.push(`/survey/${surveyId}?scheduleId=${scheduleId}`);
-              } else {
-                router.push(`/survey/${surveyId}`);
-              }
-            }
+          if (response && response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
+            openFromNotification(response.notification.request.content.data);
           }
         })
         .catch(() => {});
@@ -94,37 +85,14 @@ export function usePushNotifications() {
 
     registerForPushNotificationsAsync()
       .then((token) => {
-        if (token) {
-          setExpoPushToken(token);
-          saveTokenToSupabase(token);
-        }
+        if (token) saveTokenToSupabase(token);
       })
       .catch(() => {});
 
-    notificationListener.current = Notifications.addNotificationReceivedListener((notification) => {
-      setNotification(notification);
+    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
+      openFromNotification(response.notification.request.content.data);
     });
-
-    responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
-      const surveyId = response.notification.request.content.data?.surveyId;
-      const scheduleId = response.notification.request.content.data?.scheduleId;
-      if (surveyId) {
-        if (scheduleId) {
-          router.push(`/survey/${surveyId}?scheduleId=${scheduleId}`);
-        } else {
-          router.push(`/survey/${surveyId}`);
-        }
-      }
-    });
-
-    return () => {
-      if (notificationListener.current) {
-        notificationListener.current.remove();
-      }
-      if (responseListener.current) {
-        responseListener.current.remove();
-      }
-    };
+    return () => responseSub.remove();
   }, [router]);
 
   async function saveTokenToSupabase(token: string) {
@@ -177,8 +145,6 @@ export function usePushNotifications() {
 
     return token;
   }
-
-  return { expoPushToken, notification };
 }
 
 /**

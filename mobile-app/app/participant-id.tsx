@@ -53,20 +53,16 @@ export default function ParticipantIdScreen() {
 
   const handleCopy = () => {
     if (!participantCode) return;
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard
-        .writeText(participantCode)
-        .then(() => {
-          setCopied(true);
-          showToast(t('participant_id.copied_toast', { code: participantCode }));
-          setTimeout(() => setCopied(false), 3000);
-        })
-        .catch(() => {});
-    } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const markCopied = () => {
       setCopied(true);
       showToast(t('participant_id.copied_toast', { code: participantCode }));
       setTimeout(() => setCopied(false), 3000);
+    };
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(participantCode).then(markCopied).catch(() => {});
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      markCopied();
     }
   };
 
