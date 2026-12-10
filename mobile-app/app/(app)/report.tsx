@@ -12,7 +12,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readParticipant } from '../../utils/participantStorage';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
@@ -58,10 +58,7 @@ export default function ReportScreen() {
     const load = ++latestLoad.current;
     setLoading(true);
     try {
-      const [pId, pCode] = await Promise.all([
-        AsyncStorage.getItem('participant_id'),
-        AsyncStorage.getItem('participant_code'),
-      ]);
+      const { id: pId, code: pCode } = await readParticipant();
       if (load !== latestLoad.current) return;
       setParticipantCode(pCode);
       if (!pId) return;

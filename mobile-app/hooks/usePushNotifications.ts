@@ -7,6 +7,7 @@ import { supabase } from '../utils/supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter, type Href } from 'expo-router';
 import { isSurveyPath, takePendingTarget } from '../utils/pendingTarget';
+import { LAST_SYNCED_TZ_KEY, getParticipantId } from '../utils/participantStorage';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -128,7 +129,7 @@ export function usePushNotifications() {
 
   async function saveTokenToSupabase(token: string) {
     try {
-      const pId = await AsyncStorage.getItem('participant_id');
+      const pId = await getParticipantId();
       if (!pId) return;
 
       const { error } = await supabase
@@ -193,11 +194,11 @@ export async function syncLocalNotificationsAndTimezone(
       (typeof Intl !== 'undefined' && Intl.DateTimeFormat().resolvedOptions().timeZone) ||
       'Europe/Helsinki';
     if (participantId) {
-      const lastTz = await AsyncStorage.getItem('ema_last_synced_tz');
+      const lastTz = await AsyncStorage.getItem(LAST_SYNCED_TZ_KEY);
       if (lastTz !== tz) {
         const { error } = await supabase.from('participants').update({ timezone: tz }).eq('id', participantId);
         if (!error) {
-          await AsyncStorage.setItem('ema_last_synced_tz', tz);
+          await AsyncStorage.setItem(LAST_SYNCED_TZ_KEY, tz);
         }
       }
     }

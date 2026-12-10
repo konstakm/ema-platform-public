@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
+import { PENDING_CACHE } from './pendingTarget';
+import { LAST_SYNCED_TZ_KEY, PARTICIPANT_CODE_KEY, PARTICIPANT_ID_KEY } from './participantStorage';
 
 /** Set by the consent screen, read and removed by the participant code screen. */
 export const PENDING_CODE_KEY = 'ema_pending_participant_code';
@@ -9,7 +11,7 @@ export const PENDING_CODE_KEY = 'ema_pending_participant_code';
 // answers. Theme and language are device settings and reset separately.
 // Older versions also stored the study's theme and a crisis message cooldown
 // per study: removed here too, so updated devices keep no trace of them.
-const EXACT_KEYS = ['participant_code', 'participant_id', 'ema_last_synced_tz', PENDING_CODE_KEY, 'ema_dynamic_theme'];
+const EXACT_KEYS = [PARTICIPANT_CODE_KEY, PARTICIPANT_ID_KEY, LAST_SYNCED_TZ_KEY, PENDING_CODE_KEY, 'ema_dynamic_theme'];
 const KEY_PREFIXES = ['ema_offline_queue', 'ema_survey_cache_', 'ema_crisis_cooldown_'];
 
 /**
@@ -48,10 +50,9 @@ export async function clearParticipantDevice(participantId: string | null): Prom
     // Storage unavailable.
   }
 
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && 'caches' in window) {
     try {
-      window.localStorage.removeItem('participant_id');
-      if ('caches' in window) await window.caches.delete('ema-nav');
+      await window.caches.delete(PENDING_CACHE);
     } catch {
       // Storage blocked.
     }

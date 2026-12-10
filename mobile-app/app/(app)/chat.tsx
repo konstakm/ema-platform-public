@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readParticipant } from '../../utils/participantStorage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +24,15 @@ import { formatTime, localeFor } from '../../utils/format';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent, EASE_OUT } from '../../constants/motion';
+
+async function fetchMessages(pId: string) {
+  const { data } = await supabase
+    .from('chat_messages')
+    .select('*')
+    .eq('participant_id', pId)
+    .order('created_at', { ascending: true });
+  return data;
+}
 
 export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
@@ -45,11 +54,7 @@ export default function ChatScreen() {
 
   // Live updates stop while the phone has the app in the background.
   const refetch = useCallback(async (pId: string) => {
-    const { data } = await supabase
-      .from('chat_messages')
-      .select('*')
-      .eq('participant_id', pId)
-      .order('created_at', { ascending: true });
+    const data = await fetchMessages(pId);
     if (data) setMessages((prev) => mergeMessages(prev, data));
   }, []);
 
@@ -60,18 +65,11 @@ export default function ChatScreen() {
         refetch(participantId);
       };
       refresh();
+      // On web AppState follows document.visibilitychange, so this covers both.
       const subscription = AppState.addEventListener('change', (state) => {
         if (state === 'active') refresh();
       });
-      const web = Platform.OS === 'web' && typeof document !== 'undefined';
-      const onVisible = () => {
-        if (document.visibilityState === 'visible') refresh();
-      };
-      if (web) document.addEventListener('visibilitychange', onVisible);
-      return () => {
-        subscription.remove();
-        if (web) document.removeEventListener('visibilitychange', onVisible);
-      };
+      return () => subscription.remove();
     }, [participantId, refetch])
   );
 
@@ -80,21 +78,13 @@ export default function ChatScreen() {
     let channel: ReturnType<typeof supabase.channel> | null = null;
 
     async function loadChat() {
-      const [pId, pCode] = await Promise.all([
-        AsyncStorage.getItem('participant_id'),
-        AsyncStorage.getItem('participant_code'),
-      ]);
+      const { id: pId, code: pCode } = await readParticipant();
       if (!active) return;
       setParticipantId(pId);
       setParticipantCode(pCode);
       if (!pId) return;
 
-      const { data } = await supabase
-        .from('chat_messages')
-        .select('*')
-        .eq('participant_id', pId)
-        .order('created_at', { ascending: true });
-
+      const data = await fetchMessages(pId);
       if (active && data) {
         initialIdsRef.current = new Set(data.map((m: any) => m.id));
         setMessages(data);
@@ -163,7 +153,8 @@ export default function ChatScreen() {
     }
   };
 
-  const renderMessage = ({ item }: { item: any }) => {
+  // Stable between keystrokes, so typing does not re-render every message.
+  const renderMessage = useCallback(({ item }: { item: any }) => {
     const isMe = item.sender_type === 'participant';
     const isNew = !initialIdsRef.current.has(item.id);
     const date = new Date(item.created_at);
@@ -221,7 +212,7 @@ export default function ChatScreen() {
         </Text>
       </Animated.View>
     );
-  };
+  }, [colors, i18n.language, reduced]);
 
   const canSend = Boolean(inputText.trim());
 

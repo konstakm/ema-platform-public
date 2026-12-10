@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getParticipantId } from '../utils/participantStorage';
 import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../components/AppText';
@@ -39,7 +39,7 @@ export default function SessionDateScreen() {
     setErrorText(null);
 
     try {
-      const pId = await AsyncStorage.getItem('participant_id');
+      const pId = await getParticipantId();
       if (!pId) throw new Error('No participant ID found');
 
       const { error } = await supabase.rpc('schedule_pre_intervention', {

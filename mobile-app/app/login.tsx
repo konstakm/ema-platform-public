@@ -8,7 +8,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Feather } from '@expo/vector-icons';
@@ -24,6 +23,7 @@ import { Wordmark } from '../components/Wordmark';
 import { useToast } from '../components/SwipeToast';
 import { supabase, anonymousUserForCodeEntry } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
+import { saveParticipant } from '../utils/participantStorage';
 import { extractStudyCode, isPlausibleCode } from '../utils/studyCode';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
@@ -183,9 +183,7 @@ export default function LoginScreen() {
       if (data.language) await i18n.changeLanguage(data.language);
 
       try {
-        await AsyncStorage.setItem('participant_code', data.participant_code ?? upperCode);
-        await AsyncStorage.setItem('participant_id', data.participant_id);
-        if (Platform.OS === 'web') localStorage.setItem('participant_id', data.participant_id);
+        await saveParticipant(data.participant_id, data.participant_code ?? upperCode);
       } catch {
         setErrorText(t('login.error_save_failed'));
         return;
