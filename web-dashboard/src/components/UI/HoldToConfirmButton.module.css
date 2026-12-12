@@ -18,6 +18,7 @@
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   transition: transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -47,7 +48,14 @@
 
 .holding .fill {
   clip-path: inset(0 0 0 0);
-  transition: clip-path 1.4s linear;
+  /* Same duration as the confirm timer (set from holdMs on the button) */
+  transition: clip-path var(--hold-ms, 1.4s) linear;
+}
+
+/* Confirmed: the fill stays full for a moment, so the commit reads as done, not as a snap-back */
+.btnHold[data-confirmed='true'] .fill {
+  clip-path: inset(0 0 0 0);
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

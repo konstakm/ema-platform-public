@@ -85,6 +85,11 @@ export function applyVisualSettings(settings: ResearcherSettings) {
         ? 'dark'
         : 'light'
       : settings.theme;
-  document.documentElement.setAttribute('data-theme', resolvedTheme);
+  const root = document.documentElement;
+  if (root.getAttribute('data-theme') && root.getAttribute('data-theme') !== resolvedTheme) {
+    root.classList.add('theme-transition');
+    window.setTimeout(() => root.classList.remove('theme-transition'), 260);
+  }
+  root.setAttribute('data-theme', resolvedTheme);
   document.documentElement.setAttribute('data-density', settings.density);
 }

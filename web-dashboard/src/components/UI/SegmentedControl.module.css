@@ -61,7 +61,7 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition:
-    color 160ms ease,
+    color var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -145,8 +145,8 @@
 }
 
 .item[data-active='true'] .badge {
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
+  background: var(--gradient-chip);
+  color: var(--foreground);
 }
 
 @media (max-width: 640px), (pointer: coarse) {
@@ -167,10 +167,19 @@
 
 @media (prefers-reduced-motion: reduce) {
   .item {
-    transition: color 120ms ease;
+    transition: color var(--duration-hover) var(--ease-out);
   }
 
   .item:active:not(:disabled) {
     transform: none;
+  }
+}
+
+/* Narrow screens: fade the right edge so a clipped option reads as "scroll for more" */
+@media (max-width: 640px) {
+  .track {
+    padding-right: 1.5rem;
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - 1.5rem), transparent);
   }
 }

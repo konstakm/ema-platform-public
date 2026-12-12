@@ -80,7 +80,7 @@
   color: var(--foreground-muted);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 140ms ease, color 140ms ease, transform var(--duration-press-out) var(--ease-out);
+  transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out), transform var(--duration-press-out) var(--ease-out);
 }
 
 .closeBtn:active {

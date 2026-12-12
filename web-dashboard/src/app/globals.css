@@ -99,12 +99,16 @@
   }
 }
 
-[data-density='compact'] {
+/* Apple: corner radii are a fixed design size per component class, not a function of text size.
+   Re-declared in px (higher specificity than :root) so the rem-based radii neither shrink with the
+   15px root nor drop cards to a smaller class than their siblings. */
+html[data-density='compact'] {
   font-size: 15px;
-}
-
-[data-density='compact'] .bento-card {
-  border-radius: var(--radius-md);
+  --radius-xl: 36px;
+  --radius-lg: 32px;
+  --radius-control: 22px;
+  --radius-md: 20px;
+  --radius-sm: 12px;
 }
 
 html {
@@ -155,7 +159,7 @@ body {
   font-feature-settings: 'cv02', 'cv03', 'cv04';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out);
 }
 
 ::selection {
@@ -236,7 +240,7 @@ a {
   background: var(--surface);
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow);
 }
 
 /* Pill Buttons (CoreFlow / Obsidian + White Pill Aesthetic + Apple Tactile Press) */
@@ -256,9 +260,9 @@ a {
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    border-color 150ms ease,
+    background-color var(--duration-hover) var(--ease-out),
+    color var(--duration-hover) var(--ease-out),
+    border-color var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
   cursor: pointer;
   border: 1px solid var(--surface-border);
@@ -367,7 +371,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  transition: filter 160ms ease, opacity 160ms ease;
+  transition: filter var(--duration-fade) var(--ease-out), opacity var(--duration-fade) var(--ease-out);
 }
 
 .btn-status-swap[data-active='true'] {
@@ -399,7 +403,7 @@ a {
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--text-md);
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--duration-hover) var(--ease-out), background-color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
 }
 
 .ema-input:focus,
@@ -492,8 +496,8 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
   letter-spacing: 0.05em;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
+  background: var(--gradient-chip);
+  color: var(--foreground);
   white-space: nowrap;
 }
 
@@ -543,7 +547,7 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
   }
 
   .btn {
-    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out), border-color var(--duration-hover) var(--ease-out);
   }
 
   .btn:active:not(:disabled) {
@@ -637,22 +641,23 @@ textarea:focus-visible,
 
 .skip-link {
   position: fixed;
-  top: -100px;
+  top: 1rem;
   left: 1rem;
+  transform: translateY(-300%);
   z-index: 2000;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-full);
   background: var(--primary);
   color: var(--primary-foreground);
-  font-weight: 600;
+  font-weight: 500;
   font-size: var(--text-sm);
   text-decoration: none;
   box-shadow: var(--shadow-lg);
-  transition: top 0.15s ease;
+  transition: transform var(--duration-fade) var(--ease-out);
 }
 
 .skip-link:focus {
-  top: 1rem;
+  transform: translateY(0);
 }
 
 /* Narrow phones, and any layout without the sidebar (tablets, phones in landscape):
@@ -795,5 +800,31 @@ textarea:focus-visible,
   }
   .auth-hero-extra {
     display: none !important;
+  }
+}
+
+/* Phones: page titles stay on two lines at most */
+@media (max-width: 480px) {
+  #main-content h1 {
+    font-size: 1.6rem;
+  }
+}
+
+/* Theme switch: ease surfaces between light and dark so brightness doesn't jump.
+   The class is added for ~250ms by applyVisualSettings. */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 220ms var(--ease-out), border-color 220ms var(--ease-out),
+    color 220ms var(--ease-out), fill 220ms var(--ease-out), stroke 220ms var(--ease-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition: none !important;
   }
 }

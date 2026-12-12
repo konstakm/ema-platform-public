@@ -603,8 +603,8 @@ export default function ParticipantsPage() {
                               fontWeight: 600,
                               padding: '0.12rem var(--space-2)',
                               borderRadius: 'var(--radius-full)',
-                              background: 'var(--danger-bg)',
-                              color: 'var(--danger)',
+                              background: 'var(--surface-muted)',
+                              color: 'var(--foreground-muted)',
                             }}
                           >
                             Withdrawn
@@ -649,10 +649,10 @@ export default function ParticipantsPage() {
                                 width: `${pct}%`,
                                 background:
                                   pct >= 70
-                                    ? 'var(--accent-sage-deep)'
+                                    ? 'var(--gradient-bar)'
                                     : pct >= 50
-                                    ? 'var(--warning)'
-                                    : 'var(--danger)',
+                                    ? 'var(--gradient-bar-warning)'
+                                    : 'var(--gradient-bar-danger)',
                                 borderRadius: 999,
                               }}
                             />
@@ -676,11 +676,11 @@ export default function ParticipantsPage() {
                             borderRadius: 999,
                             fontSize: 'var(--text-xs)',
                             fontWeight: 700,
-                            background: 'var(--danger-bg)',
-                            color: 'var(--danger)',
+                            background: 'var(--gradient-badge-warm)',
+                            color: 'var(--foreground)',
                           }}
                         >
-                          <AlertTriangle size={12} />{' '}Needs reminder
+                          <AlertTriangle size={12} style={{ color: 'var(--accent-warm-deep)' }} />{' '}Needs reminder
                         </span>
                       ) : (
                         <span

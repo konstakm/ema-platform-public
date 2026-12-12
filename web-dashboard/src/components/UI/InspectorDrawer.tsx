@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { useMediaQuery, useSheetPushBack } from './useSheetPushBack';
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from 'motion/react';
 import { X } from 'lucide-react';
 import styles from './InspectorDrawer.module.css';
@@ -37,67 +38,72 @@ export function InspectorDrawer({
   const drawerRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [releaseVelocity, setReleaseVelocity] = useState(0);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, []);
+  // Same breakpoint as the CSS that turns the drawer into a bottom sheet.
+  const isMobile = useMediaQuery('(max-width: 768px)');
+  useSheetPushBack(open);
 
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    document.body.setAttribute('data-sheet-open', 'true');
 
     requestAnimationFrame(() => {
       drawerRef.current?.focus();
     });
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        setReleaseVelocity(0);
+        onClose();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = prevOverflow;
-      document.body.removeAttribute('data-sheet-open');
       previousFocusRef.current?.focus?.();
     };
   }, [open, onClose]);
 
+  // Closes without a gesture: no velocity left over from an earlier flick.
+  const closeStill = () => {
+    setReleaseVelocity(0);
+    onClose();
+  };
+
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (!isMobile) return;
+    // Decide from where the flick is going, not where the finger let go (Apple §6).
     const projected = info.offset.y + projectMomentum(info.velocity.y);
     if (info.offset.y > 110 || info.velocity.y > 450 || projected > 220) {
       setReleaseVelocity(info.velocity.y);
       onClose();
     }
+    // Otherwise dragSnapToOrigin springs it home, carrying the release velocity.
   };
 
+  // Animate x / y, never a `transform` string: Motion drops the drag's `y` whenever a
+  // `transform` value exists, so the sheet would not follow the finger, and a string
+  // cannot take the release velocity.
   const initialVariant = shouldReduce
     ? { opacity: 0 }
     : isMobile
-    ? { opacity: 0, transform: 'translateY(100%)' }
-    : { opacity: 0, transform: 'translateX(100%)' };
+    ? { y: '100%' }
+    : { opacity: 0, x: '100%' };
 
-  const animateVariant = shouldReduce
-    ? { opacity: 1 }
-    : { opacity: 1, transform: 'translate3d(0, 0, 0)' };
+  const animateVariant = shouldReduce ? { opacity: 1 } : isMobile ? { y: 0 } : { opacity: 1, x: 0 };
 
   const exitVariant = shouldReduce
     ? { opacity: 0 }
     : isMobile
     ? {
-        opacity: 0,
-        transform: 'translateY(100%)',
+        y: '100%',
+        // Leaves at the finger's speed, so there is no seam between drag and animation (Apple §5).
         transition: { type: 'spring' as const, bounce: 0, duration: 0.32, velocity: releaseVelocity },
       }
-    : { opacity: 0, transform: 'translateX(100%)' };
+    : { opacity: 0, x: '100%' };
 
   return (
     <AnimatePresence>
@@ -110,7 +116,7 @@ export function InspectorDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            onClick={onClose}
+            onClick={closeStill}
             aria-hidden="true"
           />
           <motion.aside
@@ -132,8 +138,13 @@ export function InspectorDrawer({
             drag={isMobile && !shouldReduce ? 'y' : false}
             dragListener={false}
             dragControls={dragControls}
-            dragConstraints={{ top: 0, bottom: 500 }}
-            dragElastic={{ top: 0.08, bottom: 0.4 }}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            // Upward: rubber-band hard (nothing above). Downward: follows the finger 1:1.
+            dragElastic={{ top: 0.08, bottom: 1 }}
+            dragSnapToOrigin
+            // Critically damped return when the release does not dismiss (damping ratio ≈ 1).
+            dragTransition={{ bounceStiffness: 520, bounceDamping: 46 }}
+            onDragStart={() => setReleaseVelocity(0)}
             onDragEnd={handleDragEnd}
           >
             <div
@@ -150,7 +161,7 @@ export function InspectorDrawer({
               </div>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={closeStill}
                 aria-label="Close inspector"
                 className={styles.closeBtn}
               >

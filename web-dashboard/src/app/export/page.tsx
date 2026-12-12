@@ -289,7 +289,7 @@ export default function ExportPage() {
       >
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
-            <FileSpreadsheet size={20} style={{ color: 'var(--accent-sage-deep)' }} />
+            <FileSpreadsheet size={20} style={{ color: 'var(--foreground)' }} />
             <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>1. Answers (-answers.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
@@ -302,7 +302,7 @@ export default function ExportPage() {
 
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
-            <BookOpenCheck size={20} style={{ color: 'var(--accent-sage-deep)' }} />
+            <BookOpenCheck size={20} style={{ color: 'var(--foreground)' }} />
             <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>2. Codebook (-codebook.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
@@ -313,7 +313,7 @@ export default function ExportPage() {
 
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
-            <BarChart3 size={20} style={{ color: 'var(--accent-sage-deep)' }} />
+            <BarChart3 size={20} style={{ color: 'var(--foreground)' }} />
             <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>3. Answer rate (-compliance.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
@@ -331,8 +331,8 @@ export default function ExportPage() {
             gap: 'var(--space-2)',
             padding: 'var(--space-3) var(--space-4)',
             borderRadius: 'var(--radius-md)',
-            background: 'var(--accent-sage-subtle)',
-            color: 'var(--accent-sage-deep)',
+            background: 'var(--gradient-chip)',
+            color: 'var(--foreground)',
             fontSize: 'var(--text-sm)',
             fontWeight: 500,
             marginBottom: 'var(--space-5)',
@@ -393,7 +393,7 @@ export default function ExportPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <Eye size={17} style={{ color: 'var(--accent-sage-deep)' }} />
+            <Eye size={17} style={{ color: 'var(--foreground)' }} />
             <h2 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Preview: first 5 rows</h2>
           </div>
           {previewData && (

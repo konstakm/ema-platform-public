@@ -7,6 +7,7 @@ import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { Button } from './Button';
 import styles from './FeedbackProvider.module.css';
+import { useSheetPushBack } from './useSheetPushBack';
 
 type ToastTone = 'success' | 'error' | 'info';
 
@@ -42,11 +43,13 @@ export const useFeedback = () => useContext(FeedbackContext);
 export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
   const resolverRef = useRef<((val: boolean) => void) | null>(null);
+  // Confirm dialogs push the page back like every other modal surface (Apple §12).
+  useSheetPushBack(Boolean(confirmState));
 
   const toast = useCallback((message: string, tone: ToastTone = 'info', options?: ToastOptions) => {
     const icon =
       tone === 'success' ? (
-        <CheckCircle2 size={17} style={{ color: 'var(--accent-sage-deep)' }} />
+        <CheckCircle2 size={17} style={{ color: 'var(--foreground)' }} />
       ) : tone === 'error' ? (
         <AlertCircle size={17} style={{ color: 'var(--danger)' }} />
       ) : (
@@ -159,6 +162,7 @@ export function Modal({
   children: React.ReactNode;
   maxWidth?: string;
 }) {
+  useSheetPushBack(open);
   return (
     <Dialog.Root
       open={open}

@@ -35,7 +35,7 @@
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-full);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--foreground-muted);
   text-decoration: none;
   transition: transform var(--duration-press-out) var(--ease-out);
@@ -76,9 +76,9 @@
 }
 
 .step .mark.done {
-  background: var(--success-bg);
-  border-color: transparent;
-  color: var(--success);
+  background: var(--gradient-chip);
+  border-color: var(--surface-border);
+  color: var(--foreground);
 }
 
 .label {

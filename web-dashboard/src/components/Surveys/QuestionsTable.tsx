@@ -30,7 +30,7 @@ export function QuestionsTable({ questions, loading, lang }: { questions: Survey
           ) : (
             questions.map((q, index) => (
               <tr key={q.id}>
-                <td data-label="Order" style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent-sage-deep)' }}>
+                <td data-label="Order" style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--foreground)' }}>
                   #{index + 1}
                 </td>
                 <td data-label="Type">

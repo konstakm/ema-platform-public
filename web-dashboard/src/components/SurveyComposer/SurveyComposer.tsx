@@ -240,7 +240,7 @@ function SortableQuestionWrapper({
     holdPointerDown: (e: React.PointerEvent) => void;
   }) => React.ReactNode;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging, active } = useSortable({ id });
   const reduceMotion = useReducedMotion();
   const [holding, setHolding] = useState(false);
 
@@ -266,21 +266,32 @@ function SortableQuestionWrapper({
   };
 
   return (
-    <motion.div
+    // Two layers, because Motion and dnd-kit both write `transform` and only one can own it:
+    // the outer div is dnd-kit's (drag position), the inner card is Motion's (lift, enter/exit,
+    // and the slide when a question is moved with the arrow buttons).
+    <div
       ref={setNodeRef}
-      layout="position"
-      initial={{ opacity: 0, scale: 0.97 }}
-      animate={{ opacity: 1, scale: isLifted && !reduceMotion ? 1.02 : 1 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ type: 'spring', bounce: 0, duration: 0.22 }}
       style={{
-        transform: CSS.Transform.toString(transform),
+        transform: CSS.Translate.toString(transform),
         transition,
+        position: 'relative',
+        // Above its neighbours while lifted; the outer div is the one that forms the stacking context.
+        zIndex: isLifted ? 20 : undefined,
       }}
-      className={`${styles.qCard} ${isLifted ? styles.qCardLifted : ''} ${isDragging ? styles.qCardDragging : ''}`}
     >
-      {children({ attributes, listeners, isDragging, isLifted, holdPointerDown })}
-    </motion.div>
+      <motion.div
+        // Off while any card is dragged: dnd-kit is already moving the cards, and a layout
+        // animation would fight it every frame.
+        layout={active ? false : 'position'}
+        initial={{ opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: isLifted && !reduceMotion ? 1.02 : 1 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ type: 'spring', bounce: 0, duration: 0.22 }}
+        className={`${styles.qCard} ${isLifted ? styles.qCardLifted : ''} ${isDragging ? styles.qCardDragging : ''}`}
+      >
+        {children({ attributes, listeners, isDragging, isLifted, holdPointerDown })}
+      </motion.div>
+    </div>
   );
 }
 
@@ -1280,7 +1291,7 @@ export default function SurveyComposer({
           <div className={styles.phoneFrame} data-theme={previewTheme}>
             <div className={styles.phoneTopBar}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <Smartphone size={14} style={{ color: 'var(--accent-sage-deep)' }} />
+                <Smartphone size={14} style={{ color: 'var(--foreground)' }} />
                 <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
                   LIVE PREVIEW ({lang.toUpperCase()})
                 </span>
@@ -1369,11 +1380,11 @@ export default function SurveyComposer({
                   return (
                     <div key={q.id} className={styles.phoneQuestionCard}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--accent-sage-deep)', textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--foreground)', textTransform: 'uppercase' }}>
                           Q{vIdx + 1} {q.is_optional ? '· Optional' : ''}
                         </span>
                         {q.show_if && (
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-sage-deep)', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground)', fontWeight: 700 }}>
                             Conditional
                           </span>
                         )}
@@ -1459,7 +1470,7 @@ export default function SurveyComposer({
                             }}
                           />
                           {q.unit && (
-                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--accent-sage-deep)' }}>
+                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--foreground)' }}>
                               {q.unit}
                             </span>
                           )}
@@ -1573,7 +1584,7 @@ export default function SurveyComposer({
               <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.45 }}>
                 {lang === 'fi' ? tpl.desc_fi : tpl.desc_en}
               </div>
-              <span style={{ marginTop: 'auto', paddingTop: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent-sage-deep)' }}>
+              <span style={{ marginTop: 'auto', paddingTop: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--foreground)' }}>
                 Use template ({tpl.questions.length}{' '}items) →
               </span>
             </button>

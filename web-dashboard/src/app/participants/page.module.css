@@ -93,7 +93,7 @@
 
 .table tbody td {
   background-color: var(--background);
-  transition: background-color 140ms ease;
+  transition: background-color var(--duration-hover) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -103,7 +103,7 @@
 }
 
 .table tbody tr.rowSelected td {
-  background-color: var(--accent-sage-subtle);
+  background: var(--gradient-chip);
 }
 
 .badge {
@@ -152,7 +152,7 @@
 }
 
 .badgeActive {
-  background-color: var(--success-bg);
+  background: var(--gradient-badge-success);
   color: var(--success);
 }
 
@@ -194,11 +194,11 @@
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 120ms ease, transform var(--duration-press-in) var(--ease-out);
+  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-in) var(--ease-out);
 }
 
 .rowActionMore {

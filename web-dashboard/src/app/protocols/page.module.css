@@ -26,7 +26,7 @@
   flex-direction: column;
   gap: var(--space-5);
   touch-action: manipulation;
-  transition: transform var(--duration-press-out) var(--ease-out), border-color 160ms ease;
+  transition: transform var(--duration-press-out) var(--ease-out), border-color var(--duration-hover) var(--ease-out);
   cursor: pointer;
 }
 
@@ -88,7 +88,7 @@
   font-size: var(--text-sm);
   text-align: left;
   cursor: pointer;
-  transition: transform var(--duration-press-out) var(--ease-out), border-color 140ms ease;
+  transition: transform var(--duration-press-out) var(--ease-out), border-color var(--duration-hover) var(--ease-out);
 }
 
 .templateOption:active {
@@ -98,7 +98,7 @@
 
 .templateOption[aria-pressed='true'] {
   border-color: var(--accent-sage-deep);
-  background: var(--accent-sage-subtle);
+  background: var(--gradient-chip);
 }
 
 .templateOption span {
@@ -106,9 +106,9 @@
 }
 
 .templateOption small {
-  color: var(--accent-sage-deep);
+  color: var(--foreground);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .templateToggle {
