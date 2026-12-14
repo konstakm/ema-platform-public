@@ -40,3 +40,18 @@
     bottom: 11rem;
   }
 }
+
+/* Where the floating tab bar is, stick above it: underneath, the publish button cannot be tapped. */
+@media not all and (min-width: 1024px) and (min-height: 480px) {
+  .publishBar {
+    bottom: calc(60px + max(var(--space-3), env(safe-area-inset-bottom, 0px)) + var(--space-3));
+  }
+
+  :global(html):has(.publishBar) {
+    scroll-padding-bottom: 15rem;
+  }
+
+  :global(body):has(.publishBar) :global([data-sonner-toaster][data-y-position='bottom']) {
+    bottom: 16rem;
+  }
+}

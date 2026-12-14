@@ -29,7 +29,7 @@ export function BentoOverviewSkeleton() {
       <div className={styles.bentoTop}>
         <div className="bento-card" style={{ padding: 'var(--space-7)', minHeight: '295px', borderRadius: 'var(--radius-xl)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-4)' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: '1 1 auto', minWidth: 0 }}>
               <SkeletonBlock width="210px" height="28px" />
               <SkeletonBlock width="180px" height="14px" />
             </div>

@@ -7,7 +7,7 @@ import { ArrowLeft, Download, Trash2, MoreHorizontal, Edit3, Send } from 'lucide
 import { supabase } from '@/utils/supabase';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
-import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { StudyPath, StudyPathView } from '@/components/Scheduling/StudyPath';
 import { EmptyState } from '@/components/UI/EmptyState';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '@/components/UI/ActionMenu';
 import { SubmissionList } from '@/components/Surveys/SubmissionList';
@@ -25,7 +25,7 @@ export default function SurveyResponsesPage() {
   const { id } = useParams();
   const router = useRouter();
   const { toast, confirm } = useFeedback();
-  const { survey, study, rules, setRules, questions, responses, loading, loadError } = useSurveyData(id);
+  const { survey, study, rules, setRules, questions, responses, loading, loadError, notFound } = useSurveyData(id);
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab = requestedTab === 'schedule' || requestedTab === 'responses' ? requestedTab : 'questions';
@@ -108,8 +108,17 @@ export default function SurveyResponsesPage() {
   const noAnswers = activeTab === 'responses' && !loading && !loadError && targetsLoaded && sends !== null && responses.length === 0;
   const ownRuleCount = activeRules.filter((r) => r.survey_id === id).length;
 
+  if (notFound) {
+    return (
+      <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
+        <p style={{ marginTop: 0 }}>Survey not found or you do not have access to it.</p>
+        <Link href="/surveys" className="btn">Back to surveys</Link>
+      </div>
+    );
+  }
+
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       {loadError && (
         <p role="alert" className="bento-card" style={{ marginBottom: 'var(--space-4)', color: 'var(--danger)' }}>
           This survey could not be loaded completely, so what is shown may be missing answers. Reload the page to try again.
@@ -158,7 +167,6 @@ export default function SurveyResponsesPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-5)', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
         <SegmentedControl
           ariaLabel="Survey sections"
-          variant="pill"
           value={activeTab}
           onChange={(tab) => {
             setStartSending(false);
@@ -203,6 +211,12 @@ export default function SurveyResponsesPage() {
             refreshKey={`${activeRules.length}-${participants.length}-${sentCount}`}
             currentHref={`/surveys/${survey.id}?tab=${activeTab}`}
           />
+        </div>
+      )}
+      {/* Its place is held while the survey loads: only an archived survey turns out to have none. */}
+      {!loadError && (loading || !targetsLoaded || !study) && survey?.is_active !== false && (
+        <div style={{ marginBottom: 'var(--space-5)' }}>
+          <StudyPathView path={null} />
         </div>
       )}
 

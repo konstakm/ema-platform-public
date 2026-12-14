@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     flex: 1,
-    fontSize: 24,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     letterSpacing: -0.6,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closePillText: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   card: {
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   body: {
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
     lineHeight: 23,
   },
 });

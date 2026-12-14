@@ -56,12 +56,12 @@
   text-decoration: none;
   cursor: pointer;
   outline: none;
-  transition: background-color 110ms ease, color 110ms ease;
+  transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out);
 }
 
 .item[data-highlighted] {
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
+  background: var(--gradient-chip);
+  color: var(--foreground);
 }
 
 .itemActive {
@@ -93,7 +93,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .popup {
-    transition: opacity 140ms ease;
+    transition: opacity var(--duration-fade) var(--ease-out);
   }
 
   .popup[data-starting-style],

@@ -29,7 +29,6 @@ export function ParticipationSummary({ rows, selectedId, onSelect }: Participati
         </div>
         <SegmentedControl
           ariaLabel="Filter participants"
-          variant="pill"
           size="sm"
           value={filter}
           onChange={setFilter}

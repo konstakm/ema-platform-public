@@ -72,7 +72,7 @@ export default function AccountPage() {
   const card: React.CSSProperties = { padding: 'var(--space-6)', marginBottom: 'var(--space-5)' };
 
   return (
-    <div className="fade-in" style={{ maxWidth: 880 }}>
+    <div className="page-enter" style={{ maxWidth: 880 }}>
       <header style={{ marginBottom: 'var(--space-6)' }}>
         <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Plan and billing</h1>
         <p className="prose" style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>

@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../../components/AppText';
+import { GradientFill } from '../../components/GradientFill';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { useToast } from '../../components/SwipeToast';
@@ -46,7 +47,9 @@ export default function ReportScreen() {
   const { showToast } = useToast();
   const reduced = useReducedMotion();
 
-  const adherenceFillW = useSharedValue(0);
+  // Fill is full-width and slides in with translateX (composite-only), not width.
+  const adherenceX = useSharedValue(0);
+  const adherencePrimed = useRef(false);
   // Read through a ref so a new toast or translate function does not reload the report.
   const notifyFailure = useRef(() => {});
   notifyFailure.current = () => showToast(t('report.load_failed'));
@@ -99,17 +102,25 @@ export default function ReportScreen() {
     }, [fetchReportData])
   );
 
+  const adherenceRatio = Math.max(0, Math.min(1, adherence.rate / 100));
+
   useEffect(() => {
-    const target = barWidth * Math.max(0, Math.min(1, adherence.rate / 100));
-    if (reduced) {
-      adherenceFillW.set(target);
-    } else {
-      adherenceFillW.set(withTiming(target, { duration: 280, easing: EASE_OUT }));
+    if (barWidth <= 0) return;
+    const targetX = -barWidth * (1 - adherenceRatio);
+    if (!adherencePrimed.current) {
+      // First measurement: start empty, like the old width animation from 0.
+      adherenceX.set(-barWidth);
+      adherencePrimed.current = true;
     }
-  }, [adherenceFillW, adherence.rate, barWidth, reduced]);
+    if (reduced) {
+      adherenceX.set(targetX);
+    } else {
+      adherenceX.set(withTiming(targetX, { duration: 280, easing: EASE_OUT }));
+    }
+  }, [adherenceX, adherenceRatio, barWidth, reduced]);
 
   const adherenceFillStyle = useAnimatedStyle(() => ({
-    width: adherenceFillW.get(),
+    transform: [{ translateX: adherenceX.get() }],
   }));
 
   const metrics = useMemo(() => buildMetrics(rawData, i18n.language), [rawData, i18n.language]);
@@ -152,7 +163,7 @@ export default function ReportScreen() {
           {/* Editorial Header */}
           <View style={styles.edHeader}>
             <View style={styles.edHeaderLeft}>
-              <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
+              <Text style={[styles.participantKicker, { color: colors.ink }]}>
                 {participantCode
                   ? t('dashboard.participant_kicker', { code: participantCode })
                   : t('dashboard.participant_anon')}
@@ -176,6 +187,7 @@ export default function ReportScreen() {
                 styles.leavePill,
                 {
                   backgroundColor: colors.surface,
+                  shadowColor: colors.shadow,
                   borderColor: colors.border,
                 },
               ]}
@@ -198,6 +210,7 @@ export default function ReportScreen() {
                   styles.card,
                   {
                     backgroundColor: colors.surface,
+                  shadowColor: colors.shadow,
                     borderColor: colors.border,
                   },
                 ]}
@@ -223,10 +236,30 @@ export default function ReportScreen() {
                   <Animated.View
                     style={[
                       styles.progressFill,
-                      { backgroundColor: colors.sageDeep },
+                      {
+                        backgroundColor: colors.barStart,
+                        overflow: 'hidden',
+                        // Hidden until the track is measured, so a full bar never flashes.
+                        opacity: barWidth > 0 ? 1 : 0,
+                      },
                       adherenceFillStyle,
                     ]}
-                  />
+                  >
+                    {/* The gradient spans only the filled part (its visible right end), as before. */}
+                    <View
+                      style={[
+                        styles.adherenceGradient,
+                        { width: barWidth * adherenceRatio },
+                      ]}
+                    >
+                      <GradientFill
+                        from={colors.barStart}
+                        to={colors.barEnd}
+                        direction="horizontal"
+                        radius={BRAND.radius.pill}
+                      />
+                    </View>
+                  </Animated.View>
                 </View>
 
                 <Text
@@ -249,6 +282,7 @@ export default function ReportScreen() {
                     styles.emptyCard,
                     {
                       backgroundColor: colors.surface,
+                  shadowColor: colors.shadow,
                       borderColor: colors.border,
                     },
                   ]}
@@ -275,6 +309,7 @@ export default function ReportScreen() {
                   styles.csvBtn,
                   {
                     backgroundColor: colors.surface,
+                  shadowColor: colors.shadow,
                     borderColor: colors.border,
                   },
                 ]}
@@ -317,7 +352,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   participantKicker: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
@@ -325,7 +360,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   edGreeting: {
-    fontSize: 30,
+    fontSize: BRAND.fontSize.display,
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 33,
@@ -333,7 +368,7 @@ const styles = StyleSheet.create({
   },
   edSub: {
     marginTop: 6,
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19,
   },
   leavePill: {
@@ -346,7 +381,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   leavePillText: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   center: {
@@ -355,6 +390,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   card: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 1,
     borderRadius: 22,
     padding: 18,
     borderWidth: 1,
@@ -366,11 +405,11 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   adherenceLabel: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   adherenceCount: {
-    fontSize: 28,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     letterSpacing: -0.8,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
@@ -386,12 +425,25 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 0,
+    right: 0,
     borderRadius: BRAND.radius.pill,
   },
+  adherenceGradient: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 0,
+    borderRadius: BRAND.radius.pill,
+    overflow: 'hidden',
+  },
   adherenceMeta: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
   },
   emptyCard: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 1,
     borderRadius: 22,
     borderWidth: 1,
     paddingVertical: 28,
@@ -399,7 +451,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -412,7 +464,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   csvBtnText: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
 });

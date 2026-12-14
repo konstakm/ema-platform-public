@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Copy, Check, AlertTriangle, HelpCircle, Search, ChevronDown, ChevronRight, Ellipsis, FolderKanban } from 'lucide-react';
+import { Copy, Check, AlertTriangle, HelpCircle, Search, ChevronRight, Ellipsis, FolderKanban } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import BrandMark from '@/components/BrandMark/BrandMark';
@@ -45,7 +45,7 @@ function clientSearchShortcut(): '⌘K' | 'Ctrl K' {
 }
 
 export default function Sidebar() {
-  // Wide windows get a left sidebar, narrow ones keep the pill bar under the header.
+  // Wide windows get a left rail, narrow ones a tab bar at the bottom.
   const isWide = useSyncExternalStore(
     subscribeToWidth,
     () => window.matchMedia(WIDE_QUERY).matches,
@@ -76,14 +76,7 @@ export default function Sidebar() {
     return () => window.removeEventListener(COMMAND_PALETTE_STATE_EVENT, onState);
   }, []);
 
-  const navRef = useRef<HTMLElement>(null);
-  const [pillRect, setPillRect] = useState<{ left: number; width: number; visible: boolean }>({
-    left: 0,
-    width: 0,
-    visible: false,
-  });
-
-  const { activeStudy, setActiveStudy, studies, error, retry } = useStudy();
+  const { activeStudy, setActiveStudy, studies, loading: studiesLoading, error, retry } = useStudy();
   const { toast } = useFeedback();
   // Scroll edge effect: subtle border + shadow only when content scrolls underneath
   useEffect(() => {
@@ -126,22 +119,12 @@ export default function Sidebar() {
   const activeStudyId = activeStudy?.id ?? null;
   const unreadCount = useUnreadMessages(activeStudyId).count ?? 0;
 
-  // Measure active pill for compositor-only sliding indicator
+  // After the first route change, page containers stop fading in (see .page-enter).
+  // A layout effect, so the flag lands before the new page is painted.
+  const firstPathname = useRef(pathname);
   useLayoutEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const activeEl = nav.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!activeEl) {
-      setPillRect((prev) => (prev.visible ? { ...prev, visible: false } : prev));
-      return;
-    }
-    setPillRect({
-      left: activeEl.offsetLeft,
-      width: activeEl.offsetWidth,
-      visible: true,
-    });
-    activeEl.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [pathname, unreadCount, isWide]);
+    if (pathname !== firstPathname.current) document.documentElement.dataset.navigated = 'true';
+  }, [pathname]);
 
   const handleCopyClinicCode = async () => {
     if (!activeStudy?.clinic_code) return;
@@ -161,8 +144,6 @@ export default function Sidebar() {
     ],
     [studies]
   );
-  const activeGovItem = governanceNavItems.find((item) => pathname?.startsWith(item.href));
-  const isGovernanceActive = Boolean(activeGovItem);
   const breadcrumbs = getBreadcrumbs(pathname);
   // Phone tab bar: the four daily destinations, everything else under "More".
   const phoneTabItems = primaryNavItems.filter((i) => i.href !== '/protocols');
@@ -243,6 +224,19 @@ export default function Sidebar() {
             {/* Brand Identity + Study Context Selector Pill */}
             <div className={styles.brandCluster}>
               {brandLink}
+
+              {/* While the studies load, an inert pill of the same size holds the row, so the
+                  header (and on phones, the whole page under it) does not drop when they arrive. */}
+              {studiesLoading && studies.length === 0 && (
+                <div className={styles.studySelectorPill} aria-hidden="true">
+                  <div className={styles.studySelectWrap}>
+                    <span className={styles.studySelectPlaceholder} />
+                  </div>
+                  <span className={`${styles.clinicCodeBtn} ${styles.clinicCodePlaceholder}`}>
+                    <span />
+                  </span>
+                </div>
+              )}
 
               {studies.length > 0 && (
                 <div className={styles.studySelectorPill}>
@@ -330,48 +324,9 @@ export default function Sidebar() {
             </div>
           </div>
 
-          {/* Primary Frosted Pill Navigation + Governance Overflow Menu */}
+          {/* Narrow windows: the breadcrumb sits under the header (the tab bar is the nav) */}
           {!isWide && (
             <div className={styles.navRow}>
-              <nav ref={navRef} className={`${styles.pillNav} ${styles.pillNavTabletUp}`} aria-label="Primary">
-                <span
-                  aria-hidden="true"
-                  className={styles.activeSlidePill}
-                  style={{
-                    width: `${pillRect.width}px`,
-                    transform: `translateX(${pillRect.left}px)`,
-                    opacity: pillRect.visible ? 1 : 0,
-                  }}
-                />
-                {primaryNavItems.map((item) => renderNavLink(item, styles.navPill, styles.navPillActive))}
-
-                {/* Governance Overflow Menu (Data Export, Activity Log) */}
-                <MenuRoot>
-                  <MenuTrigger
-                    className={`${styles.govTrigger} ${isGovernanceActive ? styles.govTriggerActive : ''}`}
-                  >
-                    <span>{activeGovItem ? activeGovItem.label : 'Data & privacy'}</span>
-                    <ChevronDown size={14} aria-hidden="true" />
-                  </MenuTrigger>
-                  <MenuContent side="bottom" align="end">
-                    {governanceNavItems.map((item) => {
-                      const Icon = item.icon;
-                      const active = pathname?.startsWith(item.href);
-                      return (
-                        <MenuItem
-                          key={item.href}
-                          active={active}
-                          onClick={() => router.push(item.href)}
-                        >
-                          <Icon size={15} />
-                          <span>{item.label}</span>
-                        </MenuItem>
-                      );
-                    })}
-                  </MenuContent>
-                </MenuRoot>
-              </nav>
-
               {breadcrumbBar}
             </div>
           )}
@@ -388,7 +343,7 @@ export default function Sidebar() {
         </div>
       </header>
 
-      {/* Phones: thumb-reach tab bar. Tablets keep the pill bar in the header. */}
+      {/* Narrow windows (phones and tablets): thumb-reach tab bar. */}
       {/* Portaled out of #app-shell-frame: its sheet push-back transform would otherwise
           become the containing block of this fixed bar and carry it to the bottom of the page. */}
       {!isWide && mounted && createPortal(

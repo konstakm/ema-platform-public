@@ -26,7 +26,7 @@ import * as Haptics from '../../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../../../components/AppText';
 import { Button, type ButtonSubmitState } from '../../../components/Button';
-import { PressableScale } from '../../../components/PressableScale';
+import { ColorFadeText, PressableScale } from '../../../components/PressableScale';
 import { useToast } from '../../../components/SwipeToast';
 import { VasSlider } from '../../../components/VasSlider';
 import { supabase } from '../../../utils/supabase';
@@ -87,7 +87,9 @@ export default function SurveyScreen() {
   const sheetY = useSharedValue(reduced ? 0 : 48);
   const sheetOpacity = useSharedValue(0);
   const dragStartY = useSharedValue(0);
-  const progressFillW = useSharedValue(0);
+  // Progress fill is full-width and slides in with translateX (composite-only), not width.
+  const progressX = useSharedValue(0);
+  const progressPrimed = useRef(false);
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((tm) => clearTimeout(tm));
@@ -243,6 +245,7 @@ export default function SurveyScreen() {
             ...q,
             text: getLocalizedField(q, lang, 'text') || q.text,
             options: mergedOptions,
+            baseChoices: Array.isArray(baseOpts) ? baseOpts : baseOpts?.choices,
           };
         });
 
@@ -306,13 +309,19 @@ export default function SurveyScreen() {
   }, [visibleQuestions, answers]);
 
   useEffect(() => {
-    const targetW = trackWidth * progress.ratio;
-    if (reduced) {
-      progressFillW.set(targetW);
-    } else {
-      progressFillW.set(withTiming(targetW, { duration: 200, easing: EASE_OUT }));
+    if (trackWidth <= 0) return;
+    const targetX = -trackWidth * (1 - progress.ratio);
+    if (!progressPrimed.current) {
+      // First measurement: start empty, like the old width animation from 0.
+      progressX.set(-trackWidth);
+      progressPrimed.current = true;
     }
-  }, [progress.ratio, progressFillW, reduced, trackWidth]);
+    if (reduced) {
+      progressX.set(targetX);
+    } else {
+      progressX.set(withTiming(targetX, { duration: 200, easing: EASE_OUT }));
+    }
+  }, [progress.ratio, progressX, reduced, trackWidth]);
 
   // 1:1 Pull-down dismiss on top frosted chrome
   const chromePan = useMemo(
@@ -355,7 +364,7 @@ export default function SurveyScreen() {
   }));
 
   const progressFillStyle = useAnimatedStyle(() => ({
-    width: progressFillW.get(),
+    transform: [{ translateX: progressX.get() }],
   }));
 
   const submitSurvey = async () => {
@@ -453,7 +462,7 @@ export default function SurveyScreen() {
               styles.noteInput,
               {
                 backgroundColor: isFocused ? colors.surface : colors.surfaceMuted,
-                borderColor: isFocused ? colors.sageDeep : colors.border,
+                borderColor: isFocused ? colors.sageDeep : colors.borderControl,
                 color: colors.ink,
               },
             ]}
@@ -481,7 +490,7 @@ export default function SurveyScreen() {
                 styles.numberInput,
                 {
                   backgroundColor: isFocused ? colors.surface : colors.surfaceMuted,
-                  borderColor: isFocused ? colors.sageDeep : colors.border,
+                  borderColor: isFocused ? colors.sageDeep : colors.borderControl,
                   color: colors.ink,
                   fontVariant: ['tabular-nums'],
                 },
@@ -519,7 +528,7 @@ export default function SurveyScreen() {
             />
             {unit ? (
               <View style={[styles.unitBadge, { backgroundColor: colors.sageSubtle }]}>
-                <Text style={[styles.unitBadgeText, { color: colors.sageDeep }]}>{unit}</Text>
+                <Text style={[styles.unitBadgeText, { color: colors.ink }]}>{unit}</Text>
               </View>
             ) : null}
           </View>
@@ -543,6 +552,7 @@ export default function SurveyScreen() {
                     style={{ flex: 1 }}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
+                    animateColors
                     onPress={() => {
                       Haptics.selectionAsync();
                       setAnswer(q.id, num);
@@ -551,11 +561,11 @@ export default function SurveyScreen() {
                       styles.likertBtn,
                       {
                         backgroundColor: selected ? colors.ink : colors.surfaceMuted,
-                        borderColor: selected ? colors.ink : colors.border,
+                        borderColor: selected ? colors.ink : colors.borderControl,
                       },
                     ]}
                   >
-                    <Text
+                    <ColorFadeText
                       style={[
                         styles.likertBtnText,
                         {
@@ -565,7 +575,7 @@ export default function SurveyScreen() {
                       ]}
                     >
                       {num}
-                    </Text>
+                    </ColorFadeText>
                   </PressableScale>
                 );
               })}
@@ -593,6 +603,7 @@ export default function SurveyScreen() {
                   key={idx}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
+                  animateColors
                   onPress={() => {
                     Haptics.selectionAsync();
                     if (isMulti) {
@@ -612,29 +623,30 @@ export default function SurveyScreen() {
                     styles.choiceBtn,
                     {
                       backgroundColor: isSelected ? colors.ink : colors.surfaceMuted,
-                      borderColor: isSelected ? colors.ink : colors.border,
+                      borderColor: isSelected ? colors.ink : colors.borderControl,
                     },
                   ]}
                 >
-                  <Text
+                  {/* Weight stays constant: a bolder selected label would change width and jump. */}
+                  <ColorFadeText
                     style={[
                       styles.choiceText,
                       {
                         color: isSelected ? colors.onPrimary : colors.ink,
-                        fontWeight: isSelected ? '600' : '500',
+                        fontWeight: '500',
                       },
                     ]}
                   >
                     {opt}
-                  </Text>
-                  <Text
+                  </ColorFadeText>
+                  <ColorFadeText
                     style={[
                       styles.choiceTick,
                       { color: isSelected ? colors.onPrimary : 'transparent' },
                     ]}
                   >
                     ✓
-                  </Text>
+                  </ColorFadeText>
                 </PressableScale>
               );
             })}
@@ -767,7 +779,8 @@ export default function SurveyScreen() {
                   <Animated.View
                     style={[
                       styles.progressFill,
-                      { backgroundColor: colors.sageDeep },
+                      // Hidden until the track is measured, so a full bar never flashes.
+                      { backgroundColor: colors.sageDeep, opacity: trackWidth > 0 ? 1 : 0 },
                       progressFillStyle,
                     ]}
                   />
@@ -791,7 +804,7 @@ export default function SurveyScreen() {
                   ]}
                 >
                   <Text
-                    style={[styles.surveyDescriptionText, { color: colors.sageDeep }]}
+                    style={[styles.surveyDescriptionText, { color: colors.ink }]}
                   >
                     {surveyDescription}
                   </Text>
@@ -833,7 +846,7 @@ export default function SurveyScreen() {
                       key={q.id}
                       entering={
                         isNewlyRevealed && !reduced
-                          ? FadeInDown.duration(220)
+                          ? FadeInDown.duration(220).easing(EASE_OUT)
                           : undefined
                       }
                       style={[
@@ -851,7 +864,7 @@ export default function SurveyScreen() {
                             {
                               color: isNewlyRevealed
                                 ? colors.warmText
-                                : colors.sageDeep,
+                                : colors.ink,
                               fontVariant: ['tabular-nums'],
                             },
                           ]}
@@ -923,7 +936,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   lockedTitle: {
-    fontSize: 22,
+    fontSize: BRAND.fontSize.title,
     fontWeight: '700',
     letterSpacing: -0.5,
     marginTop: BRAND.space[4],
@@ -931,7 +944,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   lockedBody: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 20,
     marginTop: BRAND.space[2],
     textAlign: 'center',
@@ -959,7 +972,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backPillText: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   chromeCenter: {
@@ -968,13 +981,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   chromeTitle: {
-    fontSize: 15.5,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
     letterSpacing: -0.25,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   chromeMeta: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     marginTop: 2,
   },
   chromeSpacer: {
@@ -991,6 +1004,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 0,
+    right: 0,
     borderRadius: BRAND.radius.pill,
   },
   scroll: {
@@ -1003,7 +1017,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   surveyDescriptionText: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19.5,
     fontWeight: '500',
   },
@@ -1012,7 +1026,7 @@ const styles = StyleSheet.create({
     paddingVertical: BRAND.space[1],
   },
   instructionText: {
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
     fontWeight: '600',
     lineHeight: 21,
   },
@@ -1028,17 +1042,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   questionIndex: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.7,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   optionalTag: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
   },
   questionText: {
-    fontSize: 16.5,
+    fontSize: BRAND.fontSize.headline,
     fontWeight: '700',
     letterSpacing: -0.25,
     lineHeight: 22,
@@ -1051,7 +1065,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     lineHeight: 22,
     textAlignVertical: 'top',
   },
@@ -1066,7 +1080,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 18,
+    fontSize: BRAND.fontSize.lg,
     fontWeight: '600',
   },
   unitBadge: {
@@ -1075,7 +1089,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   unitBadgeText: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.callout,
     fontWeight: '700',
   },
   likertRow: {
@@ -1090,7 +1104,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   likertBtnText: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.callout,
     fontWeight: '700',
   },
   anchorLabelsRow: {
@@ -1099,7 +1113,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   helperText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '500',
   },
   optionsGrid: {
@@ -1118,17 +1132,17 @@ const styles = StyleSheet.create({
   },
   choiceText: {
     flex: 1,
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
     lineHeight: 20,
   },
   choiceTick: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '700',
   },
   emptyText: {
     textAlign: 'center',
     marginTop: BRAND.space[6],
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
   },
   errorBanner: {
     flexDirection: 'row',
@@ -1140,6 +1154,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontWeight: '600',
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
   },
 });

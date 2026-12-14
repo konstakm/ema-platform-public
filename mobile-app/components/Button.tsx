@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
-import { ActivityIndicator, Platform, Pressable } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
@@ -59,14 +60,26 @@ export function Button({
   const reduced = useReducedMotion();
   const press = useSharedValue(0);
   const labelTransition = useSharedValue(1);
+  // Web: press feedback is a CSS transition (Reanimated runs on the web main thread).
+  const [webPressed, setWebPressed] = useState(false);
 
   const effectiveState: ButtonSubmitState =
     submitState !== 'idle' ? submitState : loading ? 'sending' : 'idle';
 
+  // Crossfade the label only when the submit state changes, never on mount: otherwise every
+  // button on a new screen would fade in. Dip from the current value instead of jumping to it.
+  const prevStateRef = useRef(effectiveState);
   useEffect(() => {
-    labelTransition.set(0);
-    labelTransition.set(withTiming(1, { duration: 160, easing: EASE_OUT }));
-  }, [effectiveState, labelTransition]);
+    if (prevStateRef.current === effectiveState) return;
+    prevStateRef.current = effectiveState;
+    if (reduced) return;
+    labelTransition.set(
+      withSequence(
+        withTiming(0.6, { duration: 60, easing: EASE_OUT }),
+        withTiming(1, { duration: 160, easing: EASE_OUT })
+      )
+    );
+  }, [effectiveState, labelTransition, reduced]);
 
   const palette: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
     primary: { bg: colors.ink, fg: colors.onPrimary, border: colors.ink },
@@ -101,11 +114,40 @@ export function Button({
     transform: [{ translateX: reduced ? 0 : press.get() * 3 }],
   }));
 
+  const disabledOpacity = disabled && effectiveState === 'idle' ? 0.38 : 1;
+  const webPressMs = `${webPressed ? 90 : 160}ms`;
+  const webContainerStyle = {
+    opacity: reduced && webPressed ? disabledOpacity * 0.88 : disabledOpacity,
+    transform:
+      reduced || !webPressed
+        ? [{ translateY: 0 }, { scale: 1 }]
+        : [{ translateY: 1.5 }, { scale: 0.97 }],
+    // The 'sent' state turns the button blue: fade that color change too.
+    transitionProperty: 'transform, opacity, background-color, border-color',
+    transitionDuration: `${webPressMs}, ${webPressMs}, 150ms, 150ms`,
+    transitionTimingFunction:
+      'cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1), ease, ease',
+  } as any;
+  const nativeColorTransition = {
+    transitionProperty: ['backgroundColor', 'borderColor'],
+    transitionDuration: 150,
+    transitionTimingFunction: 'ease',
+  } as any;
+  const webArrowStyle = {
+    transform: [{ translateX: reduced || !webPressed ? 0 : 3 }],
+    transitionProperty: 'transform',
+    transitionDuration: webPressMs,
+    transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  } as any;
+  const isWeb = Platform.OS === 'web';
+  const Container: React.ElementType = isWeb ? View : Animated.View;
+  const ArrowWrap: React.ElementType = isWeb ? View : Animated.View;
+
   const contentAnimStyle = useAnimatedStyle(() => {
     const t = labelTransition.get();
     return {
-      opacity: 0.35 + 0.65 * t,
-      transform: [{ scale: reduced ? 1 : 0.97 + 0.03 * t }],
+      opacity: t,
+      transform: [{ scale: reduced ? 1 : 0.985 + 0.015 * t }],
     };
   });
 
@@ -121,11 +163,15 @@ export function Button({
       disabled={inactive}
       pressRetentionOffset={16}
       onPressIn={(e) => {
-        if (!inactive) press.set(withTiming(1, { duration: 90, easing: EASE_OUT }));
+        if (!inactive) {
+          if (isWeb) setWebPressed(true);
+          else press.set(withTiming(1, { duration: 90, easing: EASE_OUT }));
+        }
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        press.set(withTiming(0, { duration: 160, easing: EASE_OUT }));
+        if (isWeb) setWebPressed(false);
+        else press.set(withTiming(0, { duration: 160, easing: EASE_OUT }));
         onPressOut?.(e);
       }}
       style={[
@@ -136,7 +182,7 @@ export function Button({
       ]}
       {...rest}
     >
-      <Animated.View
+      <Container
         style={[
           {
             backgroundColor: c.bg,
@@ -150,7 +196,7 @@ export function Button({
             alignItems: 'center',
             justifyContent: 'center',
           },
-          containerAnimStyle,
+          isWeb ? webContainerStyle : [containerAnimStyle, nativeColorTransition],
         ]}
       >
         <Animated.View
@@ -190,7 +236,7 @@ export function Button({
                 {activeText}
               </Text>
               {effectiveState === 'idle' && showArrow ? (
-                <Animated.View style={arrowAnimStyle}>
+                <ArrowWrap style={isWeb ? webArrowStyle : arrowAnimStyle}>
                   <Text
                     style={{
                       color: c.fg,
@@ -200,14 +246,14 @@ export function Button({
                   >
                     →
                   </Text>
-                </Animated.View>
+                </ArrowWrap>
               ) : (
                 iconPosition === 'end' && effectiveState === 'idle' && iconEl
               )}
             </>
           )}
         </Animated.View>
-      </Animated.View>
+      </Container>
     </Pressable>
   );
 }

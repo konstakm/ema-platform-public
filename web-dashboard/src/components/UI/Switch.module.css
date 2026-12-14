@@ -62,7 +62,7 @@
 @media (prefers-reduced-motion: reduce) {
   .root,
   .thumb {
-    transition: background-color 120ms ease;
+    transition: background-color var(--duration-hover) var(--ease-out);
   }
 
   .root:active:not(:disabled) .thumb,

@@ -54,6 +54,8 @@ if (src.motion) {
   if (m.easeInOut) light.push(`  --ease-in-out: cubic-bezier(${m.easeInOut.join(', ')});`);
   if (m.easeSheet) light.push(`  --ease-drawer: cubic-bezier(${m.easeSheet.join(', ')});`);
   const durMap = {
+    hoverMs: 'duration-hover',
+    fadeMs: 'duration-fade',
     pressInMs: 'duration-press-in',
     pressOutMs: 'duration-press-out',
     dockSlideMs: 'duration-dock',
@@ -71,7 +73,12 @@ if (src.motion) {
   }
   light.push('');
 }
-for (const [k, v] of Object.entries(src.gradient)) light.push(`  --gradient-${k}: ${v.replace(/\{([a-z0-9-]+)\}/g, 'var(--primitive-$1)')};`);
+const gradientCss = (v) => v.replace(/\{([a-z0-9-]+)\}/g, 'var(--primitive-$1)');
+for (const [k, v] of Object.entries(src.gradient)) {
+  // A gradient is one value for both themes, or { light, dark }.
+  light.push(`  --gradient-${k}: ${gradientCss(typeof v === 'string' ? v : v.light)};`);
+  if (typeof v !== 'string' && v.dark) dark.push(`  --gradient-${k}: ${gradientCss(v.dark)};`);
+}
 light.push('');
 dark.push('');
 for (const [i, v] of (src.chartDark ?? []).entries()) dark.push(`  --chart-${i + 1}: ${v};`);

@@ -7,6 +7,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { BRAND } from '../constants/brand';
+import { useTenantTheme } from '../constants/ThemeContext';
 
 /**
  * Drop-in replacements for react-native's Text / TextInput that default to the
@@ -27,5 +28,14 @@ export const TextInput = React.forwardRef<RNTextInput, TextInputProps>(function 
   props,
   ref
 ) {
-  return <RNTextInput ref={ref} {...props} style={[webBase, props.style]} />;
+  // Match the iOS keyboard to the app's theme, which can differ from the OS setting.
+  const { isDark } = useTenantTheme();
+  return (
+    <RNTextInput
+      ref={ref}
+      keyboardAppearance={isDark ? 'dark' : 'light'}
+      {...props}
+      style={[webBase, props.style]}
+    />
+  );
 });

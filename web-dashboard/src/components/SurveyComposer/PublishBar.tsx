@@ -2,21 +2,26 @@
 
 import { Save } from 'lucide-react';
 import styles from './PublishBar.module.css';
+import { StableLabel } from '@/components/UI/Button';
 
 interface PublishBarProps {
   isRevision: boolean;
   hasTitle: boolean;
   questionCount: number;
+  /** 1-based number of the first question with no text, 0 when all have it. */
+  untitledQuestion: number;
   manualStudy: boolean;
   saving: boolean;
   onPublish: () => void;
 }
 /** Stays at the bottom of the window: what is missing, what follows, and the publish button. */
-export function PublishBar({ isRevision, manualStudy, hasTitle, questionCount, saving, onPublish }: PublishBarProps) {
+export function PublishBar({ isRevision, manualStudy, hasTitle, questionCount, untitledQuestion, saving, onPublish }: PublishBarProps) {
   const status = !hasTitle
     ? 'Add a title to publish.'
     : questionCount === 0
     ? 'Add at least one question to publish.'
+    : untitledQuestion
+    ? `Question ${untitledQuestion} needs text.`
     : (questionCount === 1 ? `Ready to publish: ${questionCount} question.` : `Ready to publish: ${questionCount} questions.`);
   const after = isRevision
     ? 'After publishing you return to the survey. Its schedules stay.'
@@ -32,7 +37,7 @@ export function PublishBar({ isRevision, manualStudy, hasTitle, questionCount, s
       </p>
       <button type="button" className="btn btn-primary" onClick={onPublish} disabled={saving}>
         <Save size={16} />
-        <span>{saving ? 'Publishing...' : isRevision ? 'Publish Revision' : 'Publish Survey'}</span>
+        <StableLabel current={saving ? 'Publishing...' : isRevision ? 'Publish Revision' : 'Publish Survey'} labels={['Publishing...', isRevision ? 'Publish Revision' : 'Publish Survey']} />
       </button>
     </aside>
   );

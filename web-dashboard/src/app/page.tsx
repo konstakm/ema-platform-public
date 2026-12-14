@@ -23,7 +23,7 @@ import { QuickActions } from '@/components/Overview/QuickActions';
 import { ResponseChart } from '@/components/Overview/ResponseChart';
 
 export default function Home() {
-  const { activeStudy } = useStudy();
+  const { activeStudy, loading: studyLoading } = useStudy();
   const { toast } = useFeedback();
   const { setLaunchpad } = usePageHelp();
   const { loading, error: attentionError, participants, surveys, responses, schedules, protocolCount, hasConsentTexts, referenceNow } =
@@ -139,7 +139,9 @@ export default function Home() {
   }, [schedules, referenceNow]);
 
 
-  if (loading) {
+  // Until the studies have loaded, "no study" is not known yet: without this the page
+  // flashes the first-run welcome (and its create button) before the overview.
+  if (loading || studyLoading) {
     return <BentoOverviewSkeleton />;
   }
 
@@ -174,7 +176,7 @@ export default function Home() {
   }
 
   return (
-    <div className={`fade-in ${styles.bentoWrapper}`}>
+    <div className={`page-enter ${styles.bentoWrapper}`}>
       <h1 className="sr-only">Overview</h1>
       <InfoGuide
         storageKey="overview"
@@ -220,8 +222,7 @@ export default function Home() {
           aria-label="Needs Attention Today"
           style={{
             padding: 'var(--space-4) var(--space-5)',
-            marginBottom: 'var(--space-5)',
-            borderLeft: '4px solid var(--accent-sage-deep)',
+            borderLeft: '4px solid var(--accent-warm)',
           }}
         >
           <div
@@ -285,7 +286,7 @@ export default function Home() {
         </section>
       )}
 
-      <div style={{ marginBottom: 'var(--space-5)' }}>
+      <div>
         <StudyPathView path={path} currentHref="/" />
         {!hasConsentTexts && (
           <p style={{ margin: 'var(--space-2) var(--space-2) 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
@@ -318,8 +319,8 @@ export default function Home() {
                     key={p.id}
                     className={styles.miniAvatar}
                     style={{
-                      marginLeft: idx === 0 ? 0 : '-8px',
-                      background: idx % 2 === 0 ? 'var(--primitive-sage-550)' : 'var(--primitive-sage-700)',
+                      marginLeft: idx === 0 ? 0 : '-6px',
+                      background: 'var(--gradient-slate)',
                     }}
                   >
                     {String(p.access_code || 'P').slice(-2)}
@@ -371,14 +372,14 @@ export default function Home() {
             <div className={styles.meterStatsRow}>
               <div className={styles.meterStat}>
                 <span className={styles.meterStatLabel}>
-                  <span className={styles.meterDot} style={{ background: 'var(--primitive-sage-600)' }} />
+                  <span className={styles.meterDot} style={{ background: 'var(--gradient-bar)' }} />
                   Answered
                 </span>
                 <strong className="tabular-nums">{adherenceStats.completed}</strong>
               </div>
               <div className={styles.meterStat}>
                 <span className={styles.meterStatLabel}>
-                  <span className={styles.meterDot} style={{ background: 'var(--primitive-sage-200)' }} />
+                  <span className={styles.meterDot} style={{ background: 'var(--gradient-bar-soft)' }} />
                   Waiting
                 </span>
                 <strong className="tabular-nums">{adherenceStats.pending}</strong>
@@ -478,7 +479,7 @@ export default function Home() {
         <div className={styles.summaryColumn}>
           <Link href="/surveys" className={`bento-card ${styles.stripCard}`}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-              <CheckCircle2 size={19} style={{ color: 'var(--accent-sage-deep)' }} />
+              <CheckCircle2 size={19} style={{ color: 'var(--foreground)' }} />
               <div>
                 <div className={styles.stripTitle}>Active Surveys</div>
                 <div className={styles.subtleMeta}>

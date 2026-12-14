@@ -109,7 +109,7 @@ export default function ProtocolsPage() {
   };
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Studies</h1>
@@ -230,11 +230,11 @@ export default function ProtocolsPage() {
                     {modeBadgeLabel(study)}
                   </span>
                 </div>
-                {info && (
-                  <span className="tabular-nums" style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                    {info.summary}
-                  </span>
-                )}
+                {/* Always one line tall: the counts arrive after the cards, and a line that
+                    appeared then would push the card's button down. */}
+                <span className="tabular-nums" style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                  {info ? info.summary : '\u00a0'}
+                </span>
               </div>
 
               <div className={styles.cardFooter}>
@@ -255,7 +255,9 @@ export default function ProtocolsPage() {
                     {info.next.cta} →
                   </Link>
                 ) : (
-                  <span style={{ fontWeight: 600, color: 'var(--foreground)' }}>Open →</span>
+                  // Same box as the next-step button that replaces it once the counts load,
+                  // so the footer keeps its height and the button does not move under a tap.
+                  <span className="btn btn-sm" style={{ pointerEvents: 'none' }}>Open →</span>
                 )}
               </div>
             </div>

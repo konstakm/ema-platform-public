@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Animated, {
   Extrapolation,
@@ -17,13 +17,21 @@ import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT, useSheetDim } from '../constants/motion';
 import { Text } from './AppText';
+import { GradientFill } from './GradientFill';
+import { PressableScale } from './PressableScale';
 
 const VISIBLE_TABS = ['index', 'chat', 'report'] as const;
+
+// On web the lens is a plain View with a CSS transition: Reanimated 4's Animated.View handles
+// transition* style props itself, so they never reach the DOM as CSS.
+const LensView = Platform.OS === 'web' ? View : Animated.View;
 
 /**
  * Apple Dark Liquid Glass Bottom Dock:
  * - Strictly text-only (`Kyselyt / Viestit / Edistyminen` · `Surveys / Chat / Progress`) — zero icons, zero emojis
- * - 180ms EASE_OUT GPU-sliding glass lens
+ * - 200ms EASE_OUT sliding glass lens: Reanimated on native (UI thread); a CSS transition on
+ *   web, because Reanimated runs on the web main thread and the lens moves exactly while the
+ *   next tab screen renders
  * - Linked to SheetDimContext so the dock slides away while a bottom sheet is open
  */
 export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTabBarProps) {
@@ -49,15 +57,17 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
 
   const pillX = useSharedValue(0);
 
+  const lensTarget = activeIdx * tabWidth;
+
   useEffect(() => {
-    if (tabWidth <= 0) return;
-    const target = activeIdx * tabWidth;
+    if (Platform.OS === 'web' || tabWidth <= 0) return;
+    const target = lensTarget;
     if (reduced) {
       pillX.set(target);
     } else {
-      pillX.set(withTiming(target, { duration: 180, easing: EASE_OUT }));
+      pillX.set(withTiming(target, { duration: 200, easing: EASE_OUT }));
     }
-  }, [activeIdx, pillX, reduced, tabWidth]);
+  }, [lensTarget, pillX, reduced, tabWidth]);
 
   // The dock is drawn above every tab screen, so it must get out of the way of
   // bottom sheets: otherwise it covers their lowest actions and steals taps.
@@ -127,7 +137,7 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
         onLayout={(e) => setInnerWidth(e.nativeEvent.layout.width)}
       >
         {tabWidth > 0 ? (
-          <Animated.View
+          <LensView
             pointerEvents="none"
             style={[
               styles.lens,
@@ -136,9 +146,23 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
                 backgroundColor: colors.dockPill,
                 borderColor: colors.dockBorder,
               },
-              lensStyle,
+              Platform.OS === 'web'
+                ? ({
+                    transform: [{ translateX: lensTarget }],
+                    transitionProperty: 'transform',
+                    transitionDuration: reduced ? '0ms' : '200ms',
+                    transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+                  } as any)
+                : lensStyle,
             ]}
-          />
+          >
+            <GradientFill
+              from="rgba(255, 255, 255, 0.26)"
+              to="rgba(255, 255, 255, 0.08)"
+              direction="vertical"
+              radius={BRAND.radius.pill}
+            />
+          </LensView>
         ) : null}
 
         {visibleRoutes.map((route) => {
@@ -163,16 +187,17 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
           };
 
           return (
-            <Pressable
+            <PressableScale
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: isFocused }}
               accessibilityLabel={label}
               onPress={onPress}
-              style={[
-                styles.tabBtn,
-                Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null,
-              ]}
+              hitSlop={0}
+              scaleTo={0.96}
+              translateYTo={0}
+              contentStyle={{ maxWidth: '100%' }}
+              style={styles.tabBtn}
             >
               <Text
                 numberOfLines={1}
@@ -186,7 +211,7 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
               >
                 {label}
               </Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>
@@ -239,7 +264,7 @@ const styles = StyleSheet.create({
     borderRadius: BRAND.radius.pill,
   },
   tabLabel: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     letterSpacing: 0.1,
   },
 });

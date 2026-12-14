@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Send, Clock, Shuffle } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { getDisplayPreferences, zonedToDate } from '@/utils/format';
-import { isSchedulable, windowProblem } from '@/utils/scheduling';
+import { isSchedulable, hasPassed, windowProblem } from '@/utils/scheduling';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SelectField } from '@/components/UI/SelectField';
 import { EmptyState } from '@/components/UI/EmptyState';
@@ -70,8 +70,11 @@ export function PromptComposer({ surveys, participants, fixedSurveyId, targetIds
     }
     if (!time) return toast('Select a send time or a random window.', 'error');
 
-    const dateObj = zonedToDate(scheduleDate, time);
-    await createSchedule(dateObj);
+    // A time already gone would be delivered at once. Within today's window there is still time to answer.
+    if (hasPassed(zonedToDate(scheduleDate, useTimeWindow ? windowEnd : time))) {
+      return toast('That time has already passed. Choose a later one, or use Send Now.', 'error');
+    }
+    await createSchedule(zonedToDate(scheduleDate, time));
   };
 
   const createSchedule = async (triggerTime: Date) => {

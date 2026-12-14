@@ -1,4 +1,6 @@
 .bone {
+  /* A fixed-width bone must not widen a narrow card (and with it the phone's page) */
+  max-width: 100%;
   border-radius: var(--radius-sm);
   background: color-mix(in oklab, var(--surface-border) 68%, var(--surface-muted));
   animation: bonePulse 1.6s ease-in-out infinite;
@@ -24,7 +26,8 @@
 @media (max-width: 1120px) {
   .bentoTop,
   .bentoBottom {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a plain 1fr track grows to its widest content and overflows a phone */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

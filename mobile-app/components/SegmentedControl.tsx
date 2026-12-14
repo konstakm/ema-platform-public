@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -11,6 +11,7 @@ import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT } from '../constants/motion';
 import { Text } from './AppText';
+import { PressableScale } from './PressableScale';
 
 interface SegmentOption<T extends string> {
   key: T;
@@ -46,7 +47,7 @@ export function SegmentedControl<T extends string>({
     if (reduced) {
       pillX.set(nextX);
     } else {
-      pillX.set(withTiming(nextX, { duration: 240, easing: EASE_OUT }));
+      pillX.set(withTiming(nextX, { duration: 200, easing: EASE_OUT }));
     }
   }, [activeIdx, halfWidth, pillX, reduced]);
 
@@ -86,10 +87,14 @@ export function SegmentedControl<T extends string>({
         {options.map((opt) => {
           const selected = opt.key === value;
           return (
-            <Pressable
+            <PressableScale
               key={opt.key}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
+              hitSlop={0}
+              scaleTo={0.96}
+              translateYTo={0}
+              contentStyle={{ maxWidth: '100%' }}
               onPress={() => {
                 if (!selected) {
                   if (Platform.OS !== 'web') {
@@ -98,10 +103,7 @@ export function SegmentedControl<T extends string>({
                   onChange(opt.key);
                 }
               }}
-              style={[
-                styles.btn,
-                Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null,
-              ]}
+              style={styles.btn}
             >
               <Text
                 numberOfLines={1}
@@ -115,7 +117,7 @@ export function SegmentedControl<T extends string>({
               >
                 {opt.label}
               </Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>
@@ -150,7 +152,7 @@ const styles = StyleSheet.create({
     borderRadius: BRAND.radius.pill,
   },
   label: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
 });

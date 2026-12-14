@@ -17,6 +17,7 @@ import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { Switch } from '@/components/UI/Switch';
 import { logAudit } from '@/utils/audit';
+import { loadResearcherSettings } from '@/utils/userSettings';
 
 function slug(s: string) {
   return (
@@ -139,9 +140,10 @@ print(summary.head(10).to_string(index=False))
 }
 
 export default function ExportPage() {
-  const { activeStudy } = useStudy();
+  const { activeStudy, loading: studyLoading } = useStudy();
   const { toast } = useFeedback();
-  const [includeTest, setIncludeTest] = useState(false);
+  // Starts from the "Exclude test accounts from exports" setting.
+  const [includeTest, setIncludeTest] = useState(() => !loadResearcherSettings().excludeTestByDefault);
   const [busy, setBusy] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -243,12 +245,13 @@ export default function ExportPage() {
   };
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       <header style={{ marginBottom: 'var(--space-6)' }}>
         <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{'Data Export & Analysis Kit'}</h1>
         <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-          {activeStudy
-            ? `Analysis-ready UTF-8 CSV deliverables and starter scripts for "${activeStudy.name}"`
+          {/* No study name here: it arrives after the page and would rewrap this line. The header shows it. */}
+          {activeStudy || studyLoading
+            ? 'Analysis-ready UTF-8 CSV deliverables and starter scripts for this study'
             : 'Select an active study first'}
         </p>
       </header>
@@ -289,20 +292,21 @@ export default function ExportPage() {
       >
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
-            <FileSpreadsheet size={20} style={{ color: 'var(--accent-sage-deep)' }} />
+            <FileSpreadsheet size={20} style={{ color: 'var(--foreground)' }} />
             <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>1. Answers (-answers.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
             One row per answer, with the anonymous participant code. Includes{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>study_day</code>,{' '}
-            <code style={{ fontFamily: 'var(--font-mono)' }}>answer_number</code>, and{' '}
+            <code style={{ fontFamily: 'var(--font-mono)' }}>answer_number</code>,{' '}
+            <code style={{ fontFamily: 'var(--font-mono)' }}>answer_en</code> (a choice in English, whatever language it was answered in), and{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>response_latency_sec</code>.
           </p>
         </div>
 
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
-            <BookOpenCheck size={20} style={{ color: 'var(--accent-sage-deep)' }} />
+            <BookOpenCheck size={20} style={{ color: 'var(--foreground)' }} />
             <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>2. Codebook (-codebook.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
@@ -313,7 +317,7 @@ export default function ExportPage() {
 
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
-            <BarChart3 size={20} style={{ color: 'var(--accent-sage-deep)' }} />
+            <BarChart3 size={20} style={{ color: 'var(--foreground)' }} />
             <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>3. Answer rate (-compliance.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
@@ -331,8 +335,8 @@ export default function ExportPage() {
             gap: 'var(--space-2)',
             padding: 'var(--space-3) var(--space-4)',
             borderRadius: 'var(--radius-md)',
-            background: 'var(--accent-sage-subtle)',
-            color: 'var(--accent-sage-deep)',
+            background: 'var(--gradient-chip)',
+            color: 'var(--foreground)',
             fontSize: 'var(--text-sm)',
             fontWeight: 500,
             marginBottom: 'var(--space-5)',
@@ -393,7 +397,7 @@ export default function ExportPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <Eye size={17} style={{ color: 'var(--accent-sage-deep)' }} />
+            <Eye size={17} style={{ color: 'var(--foreground)' }} />
             <h2 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Preview: first 5 rows</h2>
           </div>
           {previewData && (

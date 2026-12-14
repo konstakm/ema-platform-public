@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { registerWebPush } from '../utils/webPush';
 import { Text } from './AppText';
@@ -40,7 +41,7 @@ export default function ReminderSetup() {
   const { colors } = useTenantTheme();
   const ink = { color: colors.ink };
   const body = { color: colors.inkSecondary };
-  const link = { color: colors.sageDeep };
+  const link = { color: colors.ink };
   const [step, setStep] = useState<Step>(null);
 
   useEffect(() => {
@@ -94,10 +95,10 @@ export default function ReminderSetup() {
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 16, padding: 16 },
-  title: { fontSize: 16, fontWeight: '700', marginBottom: 6 },
-  body: { fontSize: 14, lineHeight: 20 },
+  title: { fontSize: BRAND.fontSize.base, fontWeight: '700', marginBottom: 6 },
+  body: { fontSize: BRAND.fontSize.md, lineHeight: 20 },
   steps: { marginTop: 10, gap: 4 },
-  stepText: { fontSize: 14, lineHeight: 20 },
+  stepText: { fontSize: BRAND.fontSize.md, lineHeight: 20 },
   row: { flexDirection: 'row', gap: 8, marginTop: 12 },
   primary: { borderRadius: 10, paddingVertical: 10, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' },
   primaryText: { fontWeight: '600' },

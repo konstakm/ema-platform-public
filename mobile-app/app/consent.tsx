@@ -228,11 +228,11 @@ export default function ConsentScreen() {
         {/* Study Brand Pill */}
         <View style={[styles.brandBanner, { backgroundColor: primaryColor }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.brandBannerTitle, { color: colors.onWarm }]}>{brandName}</Text>
-            <Text style={[styles.brandBannerOrg, { color: colors.onWarm }]}>{orgName}</Text>
+            <Text style={[styles.brandBannerTitle, { color: colors.onPrimary }]}>{brandName}</Text>
+            <Text style={[styles.brandBannerOrg, { color: colors.onPrimary }]}>{orgName}</Text>
           </View>
           <View style={styles.versionBadge}>
-            <Text style={[styles.versionBadgeText, { color: colors.onWarm }]}>
+            <Text style={[styles.versionBadgeText, { color: colors.onPrimary }]}>
               {consentVersion || 'v1.0'}
             </Text>
           </View>
@@ -248,7 +248,7 @@ export default function ConsentScreen() {
             },
           ]}
         >
-          <Text style={[styles.kicker, { color: colors.sageDeep }]}>
+          <Text style={[styles.kicker, { color: colors.ink }]}>
             {t('consent.step_kicker', { step: 2, total: 3 })}
           </Text>
 
@@ -261,7 +261,7 @@ export default function ConsentScreen() {
                 key={idx}
                 style={[styles.highlightRow, { backgroundColor: colors.surfaceMuted }]}
               >
-                <Text style={[styles.highlightTick, { color: colors.sageDeep }]}>✓</Text>
+                <Text style={[styles.highlightTick, { color: colors.ink }]}>✓</Text>
                 <Text style={[styles.highlightText, { color: colors.inkSecondary }]}>{pt}</Text>
               </View>
             ))}
@@ -278,7 +278,7 @@ export default function ConsentScreen() {
             ]}
           >
             <Feather name="file-text" size={15} color={colors.sageDeep} />
-            <Text style={[styles.privacyButtonText, { color: colors.sageDeep }]}>
+            <Text style={[styles.privacyButtonText, { color: colors.ink }]}>
               {consentT.privacyButton}
             </Text>
           </PressableScale>
@@ -289,7 +289,7 @@ export default function ConsentScreen() {
             accessibilityState={{ checked: agreed }}
             onPress={toggleAgree}
             onPressIn={() => {
-              boxScale.set(withTiming(0.92, { duration: 90, easing: EASE_OUT }));
+              boxScale.set(withTiming(0.95, { duration: 90, easing: EASE_OUT }));
             }}
             onPressOut={() => {
               boxScale.set(withTiming(1, { duration: 150, easing: EASE_OUT }));
@@ -304,7 +304,7 @@ export default function ConsentScreen() {
                 styles.checkboxBox,
                 {
                   backgroundColor: agreed ? colors.sageDeep : colors.checkboxSurface,
-                  borderColor: agreed ? colors.sageDeep : colors.borderStrong,
+                  borderColor: agreed ? colors.sageDeep : colors.borderControl,
                 },
                 checkboxAnimStyle,
               ]}
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ghostPillText: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   langPill: {
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   langText: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
   },
   brandBanner: {
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     borderRadius: BRAND.radius.pill,
   },
   versionBadgeText: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
   },
   card: {
@@ -423,14 +423,14 @@ const styles = StyleSheet.create({
     gap: BRAND.space[3],
   },
   kicker: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   title: {
-    fontSize: 24,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
@@ -448,17 +448,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   highlightTick: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '700',
   },
   highlightText: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19,
     fontWeight: '500',
   },
   body: {
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
     lineHeight: 22,
   },
   privacyButton: {
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     gap: BRAND.space[2],
   },
   privacyButtonText: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
   agreeRow: {
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   },
   agreeText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
     lineHeight: 20,
   },

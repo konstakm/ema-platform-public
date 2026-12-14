@@ -296,10 +296,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillText: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   note: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
   },
 });

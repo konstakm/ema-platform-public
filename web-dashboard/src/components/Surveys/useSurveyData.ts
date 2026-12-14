@@ -51,6 +51,7 @@ export function useSurveyData(id: string | string[] | undefined) {
   const [responses, setResponses] = useState<SurveyResponseDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -58,6 +59,11 @@ export function useSurveyData(id: string | string[] | undefined) {
     (async () => {
       try {
         const { data: surveyData, error: surveyError } = await supabase.from('surveys').select('*').eq('id', id).single();
+        // No row: deleted, or not the reader's study. Reloading would not help.
+        if (surveyError?.code === 'PGRST116') {
+          if (!cancelled) setNotFound(true);
+          return;
+        }
         if (surveyError) throw new Error(surveyError.message);
         if (cancelled) return;
         const studyId = surveyData?.study_id;
@@ -103,5 +109,5 @@ export function useSurveyData(id: string | string[] | undefined) {
     };
   }, [id, setActiveStudy]);
 
-  return { survey, study, rules, setRules, questions, responses, loading, loadError };
+  return { survey, study, rules, setRules, questions, responses, loading, loadError, notFound };
 }

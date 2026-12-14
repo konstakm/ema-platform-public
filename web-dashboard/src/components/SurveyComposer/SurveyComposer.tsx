@@ -1,6 +1,7 @@
 'use client';
 
 import { logAudit } from '@/utils/audit';
+import { answerMatches, ruleProblem, sourceChoices, type ShowIfRule } from '@/utils/showIf';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -40,7 +41,7 @@ import { supabase } from '@/utils/supabase';
 import { useFeedback, Modal } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { PublishBar } from './PublishBar';
-import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { StudyPath, StudyPathView } from '@/components/Scheduling/StudyPath';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { Switch } from '@/components/UI/Switch';
@@ -56,12 +57,6 @@ export type BuilderQuestionType =
   | 'rating'
   | 'open_text'
   | 'instruction';
-
-interface ShowIfRule {
-  question_order: number;
-  operator: 'eq' | 'neq' | 'gte' | 'lte';
-  value: string | number;
-}
 
 export interface BuilderQuestion {
   id: string;
@@ -144,31 +139,69 @@ function NumInput({ q, field, onPatch, id }: {
   );
 }
 
+/** The choice list the preview shows in one language, falling back to the other. */
+function shownChoices(q: BuilderQuestion, lang: 'en' | 'fi'): string[] {
+  const [first, second] = lang === 'fi' ? [q.choices_fi, q.choices_en] : [q.choices_en, q.choices_fi];
+  return first.some(Boolean) ? first : second;
+}
+
+/** A new condition that can actually be met by the source question's kind of answer. */
+function defaultRule(source: BuilderQuestion, questionOrder: number): ShowIfRule {
+  const rule = (operator: ShowIfRule['operator'], value: ShowIfRule['value']) => ({ question_order: questionOrder, operator, value });
+  if (source.type === 'multiple_choice') return rule('eq', sourceChoices(source)[0] ?? '');
+  if (source.type === 'likert' || source.type === 'rating') return rule('gte', Math.min(4, Number(source.scale) || 5));
+  if (source.type === 'slider' || source.type === 'number') {
+    return rule('gte', Math.round((Number(source.min) + Number(source.max)) / 2));
+  }
+  return rule('neq', ''); // text: shown once anything is written
+}
+
 function evaluateShowIf(
   rule: ShowIfRule | null | undefined,
   questions: BuilderQuestion[],
-  previewAnswers: Record<string, PreviewAnswerValue>
+  previewAnswers: Record<string, PreviewAnswerValue>,
+  lang: 'en' | 'fi'
 ): boolean {
   if (!rule) return true;
-  const targetQ = questions[rule.question_order];
-  if (!targetQ) return true;
-  const actual = previewAnswers[targetQ.id];
-  if (actual === undefined || actual === null || actual === '') return false;
+  const source = questions[rule.question_order];
+  if (!source) return true;
+  return answerMatches(rule, previewAnswers[source.id], shownChoices(source, lang), shownChoices(source, 'en'));
+}
 
-  const targetNum = Number(rule.value);
-  const actualNum = Number(actual);
-  switch (rule.operator) {
-    case 'eq':
-      return String(actual).toLowerCase() === String(rule.value).toLowerCase();
-    case 'neq':
-      return String(actual).toLowerCase() !== String(rule.value).toLowerCase();
-    case 'gte':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum >= targetNum;
-    case 'lte':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum <= targetNum;
-    default:
-      return true;
+/** What the answer is compared with: one of the choices, a number, or text. */
+function ConditionValue({ source, value, onChange }: { source?: BuilderQuestion; value: string | number; onChange: (value: string | number) => void }) {
+  if (source?.type === 'multiple_choice') {
+    const choices = [...new Set(sourceChoices(source))];
+    const current = choices.find((c) => c.toLowerCase() === String(value).toLowerCase()) ?? '';
+    return (
+      <div style={{ minWidth: '150px' }}>
+        {/* Remounted when the choices change: otherwise the select resets a renamed value to the first one it had. */}
+        <SelectField
+          key={choices.join('\n')}
+          ariaLabel="Condition value"
+          placeholder="Choose answer"
+          value={current}
+          onValueChange={onChange}
+          options={choices.map((c) => ({ value: c, label: c }))}
+        />
+      </div>
+    );
   }
+  const numeric = source?.type !== 'open_text';
+  return (
+    <input
+      className="ema-input"
+      style={{ width: '110px', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)', background: 'var(--surface)' }}
+      aria-label="Condition value"
+      placeholder="value"
+      type={numeric ? 'number' : 'text'}
+      value={value}
+      onChange={(e) => {
+        const raw = e.target.value;
+        onChange(numeric && raw !== '' && !isNaN(Number(raw)) ? Number(raw) : raw);
+      }}
+    />
+  );
 }
 
 interface DbQuestionRecord {
@@ -240,7 +273,7 @@ function SortableQuestionWrapper({
     holdPointerDown: (e: React.PointerEvent) => void;
   }) => React.ReactNode;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging, active } = useSortable({ id });
   const reduceMotion = useReducedMotion();
   const [holding, setHolding] = useState(false);
 
@@ -266,21 +299,32 @@ function SortableQuestionWrapper({
   };
 
   return (
-    <motion.div
+    // Two layers, because Motion and dnd-kit both write `transform` and only one can own it:
+    // the outer div is dnd-kit's (drag position), the inner card is Motion's (lift, enter/exit,
+    // and the slide when a question is moved with the arrow buttons).
+    <div
       ref={setNodeRef}
-      layout="position"
-      initial={{ opacity: 0, scale: 0.97 }}
-      animate={{ opacity: 1, scale: isLifted && !reduceMotion ? 1.02 : 1 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ type: 'spring', bounce: 0, duration: 0.22 }}
       style={{
-        transform: CSS.Transform.toString(transform),
+        transform: CSS.Translate.toString(transform),
         transition,
+        position: 'relative',
+        // Above its neighbours while lifted; the outer div is the one that forms the stacking context.
+        zIndex: isLifted ? 20 : undefined,
       }}
-      className={`${styles.qCard} ${isLifted ? styles.qCardLifted : ''} ${isDragging ? styles.qCardDragging : ''}`}
     >
-      {children({ attributes, listeners, isDragging, isLifted, holdPointerDown })}
-    </motion.div>
+      <motion.div
+        // Off while any card is dragged: dnd-kit is already moving the cards, and a layout
+        // animation would fight it every frame.
+        layout={active ? false : 'position'}
+        initial={{ opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: isLifted && !reduceMotion ? 1.02 : 1 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ type: 'spring', bounce: 0, duration: 0.22 }}
+        className={`${styles.qCard} ${isLifted ? styles.qCardLifted : ''} ${isDragging ? styles.qCardDragging : ''}`}
+      >
+        {children({ attributes, listeners, isDragging, isLifted, holdPointerDown })}
+      </motion.div>
+    </div>
   );
 }
 
@@ -308,7 +352,7 @@ export default function SurveyComposer({
   const { toast } = useFeedback();
 
   const [lang, setLang] = useState<'en' | 'fi'>('en');
-  const { activeStudy } = useStudy();
+  const { activeStudy, loading: studyLoading } = useStudy();
   const [titleEn, setTitleEn] = useState(initialData?.title_en || '');
   const [titleFi, setTitleFi] = useState(initialData?.title_fi || '');
   const [descEn, setDescEn] = useState(initialData?.desc_en || '');
@@ -370,6 +414,24 @@ export default function SurveyComposer({
         show_if: null,
       },
     ]);
+  };
+
+  /** Saves one language's choice list; a condition on a renamed choice follows the new name. */
+  const setChoices = (id: string, list: string[], renamed?: number) => {
+    setQuestions((prev) => {
+      const at = prev.findIndex((q) => q.id === id);
+      const before = prev[at];
+      const old = lang === 'en' ? before.choices_en : before.choices_fi;
+      // Conditions are written in English, or in Finnish when there is no English.
+      const isBase = lang === 'en' || !before.choices_en.some((c) => c.trim());
+      const from = renamed === undefined || !isBase ? null : old[renamed].trim();
+      const unique = from !== null && old.every((c, i) => i === renamed || c.trim() !== from);
+      return prev.map((q, i) => {
+        if (i === at) return { ...q, ...(lang === 'en' ? { choices_en: list } : { choices_fi: list }) };
+        if (!unique || q.show_if?.question_order !== at || String(q.show_if.value) !== from) return q;
+        return { ...q, show_if: { ...q.show_if, value: list[renamed!].trim() } };
+      });
+    });
   };
 
   const updateQuestion = (id: string, patch: Partial<BuilderQuestion>) => {
@@ -498,6 +560,11 @@ export default function SurveyComposer({
         if (Number(q.min) >= Number(q.max)) {
           return toast(`Question #${i + 1}: Scale min must be smaller than max.`, 'error');
         }
+      }
+      if (q.show_if) {
+        const source = questions[q.show_if.question_order];
+        const problem = source && ruleProblem(q.show_if, source);
+        if (problem) return toast(`Question #${i + 1}: ${problem}`, 'error');
       }
     }
 
@@ -678,8 +745,8 @@ export default function SurveyComposer({
   };
 
   const visiblePreviewQuestions = useMemo(
-    () => questions.filter((q) => evaluateShowIf(q.show_if, questions, previewAnswers)),
-    [questions, previewAnswers]
+    () => questions.filter((q) => evaluateShowIf(q.show_if, questions, previewAnswers, lang)),
+    [questions, previewAnswers, lang]
   );
 
   const handleTestOnMe = async () => {
@@ -720,7 +787,7 @@ export default function SurveyComposer({
   };
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       {/* Top Action Bar */}
       <header className={styles.topHeader}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)' }}>
@@ -748,9 +815,13 @@ export default function SurveyComposer({
         )}
       </header>
 
-      {studyId && (
+      {(studyId || studyLoading) && (
         <div style={{ marginBottom: 'var(--space-4)' }}>
-          <StudyPath studyId={studyId} scheduleMode={activeStudy?.schedule_mode} surveyId={existingSurveyId} stepsOnly />
+          {studyId ? (
+            <StudyPath studyId={studyId} scheduleMode={activeStudy?.schedule_mode} surveyId={existingSurveyId} stepsOnly />
+          ) : (
+            <StudyPathView path={null} stepsOnly />
+          )}
         </div>
       )}
 
@@ -784,7 +855,6 @@ export default function SurveyComposer({
               <h2 className={styles.cardTitle}>Survey Details</h2>
               <SegmentedControl
                 ariaLabel="Editing and preview language"
-                variant="pill"
                 size="sm"
                 value={lang}
                 onChange={setLang}
@@ -1146,10 +1216,7 @@ export default function SurveyComposer({
                               onChange={(e) => {
                                 const list = [...(lang === 'en' ? q.choices_en : q.choices_fi)];
                                 list[cIdx] = e.target.value;
-                                updateQuestion(
-                                  q.id,
-                                  lang === 'en' ? { choices_en: list } : { choices_fi: list }
-                                );
+                                setChoices(q.id, list, cIdx);
                               }}
                             />
                             <button
@@ -1195,13 +1262,16 @@ export default function SurveyComposer({
                           <input
                             type="checkbox"
                             checked={Boolean(q.show_if)}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              const first = questions.slice(0, idx).findIndex((p) => p.type !== 'instruction');
+                              if (e.target.checked && first < 0) {
+                                toast('Add a question that is answered above this one first.', 'info');
+                                return;
+                              }
                               updateQuestion(q.id, {
-                                show_if: e.target.checked
-                                  ? { question_order: 0, operator: 'gte', value: 4 }
-                                  : null,
-                              })
-                            }
+                                show_if: e.target.checked ? defaultRule(questions[first], first) : null,
+                              });
+                            }}
                           />
                           <GitBranch size={13} />
                           <span>Show only if…</span>
@@ -1215,14 +1285,14 @@ export default function SurveyComposer({
                                 ariaLabel="Based on question"
                                 value={String(q.show_if.question_order)}
                                 onValueChange={(val) =>
-                                  updateQuestion(q.id, {
-                                    show_if: { ...q.show_if!, question_order: Number(val) },
-                                  })
+                                  // Another source can answer differently: start its rule afresh.
+                                  updateQuestion(q.id, { show_if: defaultRule(questions[Number(val)], Number(val)) })
                                 }
-                                options={questions.slice(0, idx).map((prevQ, pIdx) => ({
-                                  value: String(pIdx),
-                                  label: `#${pIdx + 1} ${(prevQ.text_en || prevQ.text_fi || 'Untitled').slice(0, 26)}`,
-                                }))}
+                                options={questions.slice(0, idx).flatMap((prevQ, pIdx) =>
+                                  prevQ.type === 'instruction'
+                                    ? []
+                                    : [{ value: String(pIdx), label: `#${pIdx + 1} ${(prevQ.text_en || prevQ.text_fi || 'Untitled').slice(0, 26)}` }]
+                                )}
                               />
                             </div>
                             <div style={{ minWidth: '150px' }}>
@@ -1237,27 +1307,20 @@ export default function SurveyComposer({
                                 options={[
                                   { value: 'eq', label: 'equals (=)' },
                                   { value: 'neq', label: 'not equal (≠)' },
-                                  { value: 'gte', label: 'at least (≥)' },
-                                  { value: 'lte', label: 'at most (≤)' },
+                                  // Only numbers have an order.
+                                  ...(['multiple_choice', 'open_text'].includes(questions[q.show_if.question_order]?.type)
+                                    ? []
+                                    : [
+                                        { value: 'gte', label: 'at least (≥)' },
+                                        { value: 'lte', label: 'at most (≤)' },
+                                      ]),
                                 ]}
                               />
                             </div>
-                            <input
-                              className="ema-input"
-                              style={{ width: '110px', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)', background: 'var(--surface)' }}
-                              aria-label="Condition value"
-                              placeholder="value"
+                            <ConditionValue
+                              source={questions[q.show_if.question_order]}
                               value={q.show_if.value}
-                              onChange={(e) => {
-                                const raw = e.target.value;
-                                const asNum = Number(raw);
-                                updateQuestion(q.id, {
-                                  show_if: {
-                                    ...q.show_if!,
-                                    value: raw !== '' && !isNaN(asNum) ? asNum : raw,
-                                  },
-                                });
-                              }}
+                              onChange={(value) => updateQuestion(q.id, { show_if: { ...q.show_if!, value } })}
                             />
                           </div>
                         )}
@@ -1280,7 +1343,7 @@ export default function SurveyComposer({
           <div className={styles.phoneFrame} data-theme={previewTheme}>
             <div className={styles.phoneTopBar}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <Smartphone size={14} style={{ color: 'var(--accent-sage-deep)' }} />
+                <Smartphone size={14} style={{ color: 'var(--foreground)' }} />
                 <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
                   LIVE PREVIEW ({lang.toUpperCase()})
                 </span>
@@ -1288,7 +1351,6 @@ export default function SurveyComposer({
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <SegmentedControl
                   ariaLabel="Preview phone theme"
-                  variant="pill"
                   size="sm"
                   value={previewTheme}
                   onChange={setPreviewTheme}
@@ -1369,11 +1431,11 @@ export default function SurveyComposer({
                   return (
                     <div key={q.id} className={styles.phoneQuestionCard}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--accent-sage-deep)', textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--foreground)', textTransform: 'uppercase' }}>
                           Q{vIdx + 1} {q.is_optional ? '· Optional' : ''}
                         </span>
                         {q.show_if && (
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-sage-deep)', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground)', fontWeight: 700 }}>
                             Conditional
                           </span>
                         )}
@@ -1459,7 +1521,7 @@ export default function SurveyComposer({
                             }}
                           />
                           {q.unit && (
-                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--accent-sage-deep)' }}>
+                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--foreground)' }}>
                               {q.unit}
                             </span>
                           )}
@@ -1536,6 +1598,7 @@ export default function SurveyComposer({
         manualStudy={activeStudy?.id === studyId && activeStudy?.schedule_mode === 'manual'}
         hasTitle={Boolean(titleEn.trim() || titleFi.trim())}
         questionCount={questions.length}
+        untitledQuestion={questions.findIndex((q) => !q.text_en.trim() && !q.text_fi.trim()) + 1}
         saving={saving}
         onPublish={handlePublish}
       />
@@ -1573,7 +1636,7 @@ export default function SurveyComposer({
               <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.45 }}>
                 {lang === 'fi' ? tpl.desc_fi : tpl.desc_en}
               </div>
-              <span style={{ marginTop: 'auto', paddingTop: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent-sage-deep)' }}>
+              <span style={{ marginTop: 'auto', paddingTop: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--foreground)' }}>
                 Use template ({tpl.questions.length}{' '}items) →
               </span>
             </button>

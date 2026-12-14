@@ -8,6 +8,7 @@ import { summarizeConversations, type ConversationMessage } from '@/utils/conver
 import { notifyUnreadChanged } from '@/components/Messaging/useUnreadMessages';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import type { ParticipantRow } from '@/types/ema';
+import { SkeletonBlock } from '@/components/UI/Skeleton';
 import styles from './page.module.css';
 
 interface ChatMessage extends ConversationMessage {
@@ -45,6 +46,9 @@ export default function ChatDashboard() {
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [activeParticipant, setActiveParticipant] = useState<ParticipantRow | null>(null);
   const [recent, setRecent] = useState<ChatMessage[]>([]);
+  // Which participant list `recent` was read for. The list is sorted by latest message, so
+  // it is shown only once those have arrived: otherwise every row jumps when they land.
+  const [recentFor, setRecentFor] = useState<string | null>(null);
   const [thread, setThread] = useState<{ participantId: string; messages: ChatMessage[] } | null>(null);
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
@@ -109,6 +113,7 @@ export default function ChatDashboard() {
       if (isStale()) return;
       setLoadFailed(Boolean(error));
       if (data) setRecent(data);
+      setRecentFor(participantIds);
     },
     [participantIds]
   );
@@ -148,6 +153,7 @@ export default function ChatDashboard() {
   }, [activeId, messages.length]);
 
   const conversations = useMemo(() => summarizeConversations(participants, recent), [participants, recent]);
+  const listReady = recentFor === participantIds || loadFailed;
 
   const sendMessage = async () => {
     const text = inputText.trim();
@@ -175,7 +181,7 @@ export default function ChatDashboard() {
   };
 
   return (
-    <div className={`fade-in ${styles.container} ${activeParticipant ? styles.hasActive : ''}`}>
+    <div className={`page-enter ${styles.container} ${activeParticipant ? styles.hasActive : ''}`}>
       <div className={styles.participantsList}>
         <div className={styles.listHeader}>
           <h1>Messages</h1>
@@ -185,8 +191,20 @@ export default function ChatDashboard() {
             Could not refresh messages. Trying again shortly.
           </p>
         )}
-        <ul className={styles.listScroll} aria-label="Conversations">
-          {conversations.map(({ participant, preview, lastAt, unread }) => {
+        <ul className={styles.listScroll} aria-label="Conversations" aria-busy={!listReady || undefined}>
+          {!listReady && participants.map((p) => (
+            <li key={p.id} aria-hidden="true">
+              <div className={styles.participantItem}>
+                <span className={styles.itemTop}>
+                  <span className={styles.code}>{p.access_code}</span>
+                </span>
+                <div className={styles.preview}>
+                  <SkeletonBlock width="70%" height="1em" />
+                </div>
+              </div>
+            </li>
+          ))}
+          {listReady && conversations.map(({ participant, preview, lastAt, unread }) => {
             const isActive = activeId === participant.id;
             return (
               <li key={participant.id}>

@@ -19,7 +19,7 @@
   background: linear-gradient(to bottom, var(--background), transparent);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 180ms ease;
+  transition: opacity var(--duration-fade) var(--ease-out);
 }
 
 .shellHeaderScrolled::after {
@@ -91,14 +91,42 @@
   max-width: 240px;
 }
 
+/* Loading stand-ins: the same box as the select trigger (32px) and the code chip */
+.studySelectPlaceholder {
+  display: block;
+  /* As wide as the wrap allows (240px here, less on tablets): most study names fill it */
+  width: calc(240px - 2 * var(--space-2));
+  max-width: calc(100% - 2 * var(--space-2));
+  height: 32px;
+  margin: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--surface-muted) 0 60%, transparent 60%);
+  background-size: 100% 12px;
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+
+.clinicCodePlaceholder {
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Same width as the real chip: a 74px label (hidden on phones) plus its 12px icon */
+.clinicCodePlaceholder > span {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  min-width: 74px;
+}
+
 .clinicCodeBtn {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   min-height: 28px;
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
+  background: var(--gradient-chip);
+  color: var(--foreground);
   border: none;
   border-radius: var(--radius-full);
   padding: 0 var(--space-2);
@@ -110,7 +138,7 @@
   white-space: nowrap;
   touch-action: manipulation;
   transition:
-    background-color 140ms ease,
+    background-color var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -132,128 +160,13 @@
   inset: -8px -4px;
 }
 
-/* Primary Frosted Pill Navigation Rail */
+/* Narrow windows: breadcrumb row under the header */
 .navRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
-}
-
-.pillNav {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-full);
-  background: var(--chrome-pill-track);
-  border: 1px solid var(--surface-border);
-  overflow-x: auto;
-  scrollbar-width: none;
-  max-width: 100%;
-}
-
-.pillNav::-webkit-scrollbar {
-  display: none;
-}
-
-/* Compositor-accelerated sliding active pill */
-.activeSlidePill {
-  position: absolute;
-  top: 3px;
-  left: 0;
-  height: calc(100% - 6px);
-  border-radius: var(--radius-full);
-  background: var(--primary);
-  box-shadow: var(--shadow-xs);
-  pointer-events: none;
-  z-index: 0;
-  transition:
-    transform 220ms var(--ease-out),
-    width 220ms var(--ease-out),
-    opacity 150ms ease;
-}
-
-.navPill {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  border: 0;
-  background: transparent;
-  color: var(--foreground-secondary);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  text-decoration: none;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-  transition:
-    color 150ms ease,
-    transform var(--duration-press-out) var(--ease-out);
-}
-
-.navPill:active {
-  transform: scale(0.97);
-  transition-duration: var(--duration-press-in);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .navPill:hover:not(.navPillActive) {
-    color: var(--foreground);
-  }
-}
-
-.navPillActive {
-  color: var(--primary-foreground);
-}
-
-.govTrigger {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--foreground-secondary);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    transform var(--duration-press-out) var(--ease-out);
-}
-
-.govTrigger:active {
-  transform: scale(0.97);
-  transition-duration: var(--duration-press-in);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .govTrigger:hover:not(.govTriggerActive) {
-    background: var(--surface-muted);
-    color: var(--foreground);
-  }
-}
-
-.govTriggerActive {
-  background: var(--primary);
-  color: var(--primary-foreground);
 }
 
 .unreadDot {
@@ -302,14 +215,14 @@
   color: var(--foreground-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   box-shadow: var(--shadow-xs);
   touch-action: manipulation;
   transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
+    background-color var(--duration-hover) var(--ease-out),
+    border-color var(--duration-hover) var(--ease-out),
+    color var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -320,7 +233,7 @@
 
 .cmdBtn[aria-expanded='true'] {
   /* Open state, like the other header buttons while their panel is open. */
-  background: var(--primary);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 84%, var(--primary-foreground)) 0%, var(--primary) 100%);
   color: var(--primary-foreground);
   border-color: transparent;
 }
@@ -343,7 +256,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--surface-muted);
   border: 1px solid var(--surface-border);
   color: var(--foreground-muted);
@@ -363,9 +276,9 @@
   box-shadow: var(--shadow-xs);
   touch-action: manipulation;
   transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
+    background-color var(--duration-hover) var(--ease-out),
+    border-color var(--duration-hover) var(--ease-out),
+    color var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -382,7 +295,7 @@
 }
 
 .iconPill[aria-expanded='true'] {
-  background: var(--primary);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 84%, var(--primary-foreground)) 0%, var(--primary) 100%);
   color: var(--primary-foreground);
   border-color: transparent;
 }
@@ -404,8 +317,8 @@
   box-shadow: var(--shadow-xs);
   touch-action: manipulation;
   transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
+    background-color var(--duration-hover) var(--ease-out),
+    border-color var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -442,8 +355,8 @@
   width: 34px;
   height: 34px;
   border-radius: var(--radius-full);
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
+  background: var(--gradient-chip);
+  color: var(--foreground);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -487,8 +400,8 @@
   cursor: pointer;
   touch-action: manipulation;
   transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
+    background-color var(--duration-hover) var(--ease-out),
+    border-color var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -537,11 +450,11 @@
   color: var(--on-warm);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
   transition:
-    background-color 140ms ease,
+    background-color var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -562,7 +475,7 @@
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--foreground-muted);
 }
 
@@ -573,7 +486,7 @@
   margin: calc(var(--space-2) * -1) 0;
   color: var(--foreground-muted);
   text-decoration: none;
-  transition: color 120ms ease;
+  transition: color var(--duration-hover) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -619,7 +532,7 @@
   background: transparent;
   color: var(--foreground-muted);
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -686,9 +599,9 @@
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  transition: border-color 140ms ease, transform var(--duration-press-out) var(--ease-out);
+  transition: border-color var(--duration-hover) var(--ease-out), transform var(--duration-press-out) var(--ease-out);
 }
 
 .settingsActionBtn:active {
@@ -708,8 +621,8 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
+  background: var(--gradient-chip);
+  color: var(--foreground);
   font-size: var(--text-xs);
   font-weight: 600;
 }
@@ -729,10 +642,10 @@
   background: var(--surface-muted);
   border: 1px solid var(--surface-border);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--foreground);
   text-decoration: none;
-  transition: border-color 140ms ease;
+  transition: border-color var(--duration-hover) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -816,9 +729,7 @@
   }
 
   .logoutPill,
-  .cmdBtn,
-  .navPill,
-  .govTrigger {
+  .cmdBtn {
     min-height: 40px;
   }
 
@@ -835,14 +746,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .activeSlidePill {
-    transition: opacity 120ms ease;
-  }
-
   .brandLink:active,
   .clinicCodeBtn:active,
-  .navPill:active,
-  .govTrigger:active,
   .cmdBtn:active,
   .iconPill:active,
   .logoutPill:active {
@@ -925,7 +830,7 @@
   box-shadow: var(--shadow-sm);
   color: var(--foreground-secondary);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   pointer-events: auto;
@@ -933,7 +838,7 @@
   user-select: none;
   -webkit-user-select: none;
   transition:
-    box-shadow 200ms ease,
+    box-shadow var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
 }
 
@@ -948,15 +853,23 @@
   margin: 0 12px;
 }
 
-/* Clipped rather than removed, so screen readers always get the name */
+/* Clipped rather than removed, so screen readers always get the name.
+   Only max-width animates: the trailing space is a spacer inside the clipped box rather than
+   padding, so the opening pill changes one property instead of two. The link floats in a
+   fixed-width rail column, so the reflow stays inside the link. */
 .railLink .navLabel {
   max-width: 0;
   overflow: hidden;
   opacity: 0;
   transition:
-    max-width 240ms var(--ease-out),
-    padding 240ms var(--ease-out),
-    opacity 120ms ease;
+    max-width 200ms var(--ease-out),
+    opacity var(--duration-fade) var(--ease-out);
+}
+
+.railLink .navLabel::after {
+  content: '';
+  display: inline-block;
+  width: var(--space-4);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -970,7 +883,6 @@
 
   .railLink:hover .navLabel {
     max-width: 12rem;
-    padding-right: var(--space-4);
     opacity: 1;
   }
 
@@ -989,14 +901,13 @@
 
 .railLink:focus-visible .navLabel {
   max-width: 12rem;
-  padding-right: var(--space-4);
   opacity: 1;
   /* keyboard moves are frequent: show the name at once */
   transition: none;
 }
 
 .railLinkActive {
-  background: var(--primary);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 84%, var(--primary-foreground)) 0%, var(--primary) 100%);
   border-color: transparent;
   color: var(--primary-foreground);
 }
@@ -1049,7 +960,6 @@
 @media (hover: none) {
   .railLink .navLabel {
     max-width: 12rem;
-    padding-right: var(--space-4);
     opacity: 1;
   }
 }
@@ -1057,7 +967,7 @@
 @media (prefers-reduced-motion: reduce) {
   .railLink,
   .railLink .navLabel {
-    transition: opacity 120ms ease;
+    transition: opacity var(--duration-fade) var(--ease-out);
   }
 
   .railLink:active {
@@ -1088,22 +998,27 @@
 
 /* Shown wherever the sidebar is not: phones, tablets, phones in landscape */
 @media not all and (min-width: 1024px) and (min-height: 480px) {
-  .pillNavTabletUp {
-    display: none;
-  }
-
+  /* A floating glass capsule (Apple §12), inset from the screen edges and lifted above the
+     home indicator, rather than a full-width strip. Content scrolls underneath it. On wider
+     screens it stays a compact capsule in the middle instead of stretching edge to edge. */
   .tabBar {
     position: fixed;
-    inset: auto 0 0 0;
+    right: max(var(--space-3), env(safe-area-inset-right, 0px));
+    bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
+    left: max(var(--space-3), env(safe-area-inset-left, 0px));
     z-index: 45;
+    max-width: 30rem;
+    margin-inline: auto;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: var(--space-1) max(var(--space-2), env(safe-area-inset-right, 0px))
-      calc(var(--space-1) + env(safe-area-inset-bottom, 0px)) max(var(--space-2), env(safe-area-inset-left, 0px));
+    padding: var(--space-1);
+    border-radius: var(--radius-full);
     background: var(--chrome-glass);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
-    border-top: 1px solid var(--surface-border);
+    border: 1px solid var(--glass-border);
+    /* A floating surface this size reads as thicker than a chip: a real, soft drop */
+    box-shadow: var(--shadow-popover);
   }
 
   .tabItem {
@@ -1111,11 +1026,13 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    padding-top: 0.45rem;
     gap: 2px;
     min-height: 3.25rem;
     border: 0;
-    border-radius: var(--radius-md);
+    /* Concentric with the capsule around it */
+    border-radius: var(--radius-full);
     background: transparent;
     color: var(--foreground-secondary);
     font-family: var(--font-sans);
@@ -1127,8 +1044,18 @@
     user-select: none;
     -webkit-user-select: none;
     transition:
-      color 150ms ease,
+      color var(--duration-hover) var(--ease-out),
       transform var(--duration-press-out) var(--ease-out);
+  }
+
+  .tabItem svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .tabItem .navLabel {
+    line-height: 1.2;
   }
 
   .tabItem:active {
@@ -1141,7 +1068,7 @@
   }
 
   .tabItemActive svg {
-    color: var(--accent-sage-deep);
+    color: var(--foreground);
   }
 
   .tabItem .navLabel {
@@ -1172,7 +1099,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tabItem {
-    transition: color 120ms ease;
+    transition: color var(--duration-hover) var(--ease-out);
   }
 
   .tabItem:active {
@@ -1185,7 +1112,7 @@
     background: var(--background);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    border-top-color: var(--surface-border-strong);
+    border-color: var(--surface-border-strong);
   }
 }
 

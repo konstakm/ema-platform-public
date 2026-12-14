@@ -77,11 +77,16 @@ export default function StudyStatus({ studyId }: { studyId: string }) {
 
   const close = async () => {
     const firstTime = !status?.closed_at;
+    // Ask only about a date the database will accept.
+    if (!deleteAfter || deleteAfter < isoDate(new Date())) {
+      toast('Choose a deletion date that is today or later.', 'error');
+      return;
+    }
     if (
       firstTime &&
       !(await confirm({
         title: 'Close this study?',
-        description: `New participants can no longer join, pending notifications are cancelled and no new answers are accepted. All participant data will be deleted on ${deleteAfter}.`,
+        description: `New participants can no longer join, pending notifications are cancelled and no new answers are accepted. All participant data will be deleted on ${formatDate(deleteAfter)}.`,
         confirmLabel: 'Close study',
         danger: true,
       }))
@@ -89,7 +94,7 @@ export default function StudyStatus({ studyId }: { studyId: string }) {
       return;
     await run(
       () => supabase.rpc('close_study', { p_study_id: studyId, p_delete_data_after: deleteAfter }),
-      firstTime ? `Closed. Participant data will be deleted on ${deleteAfter}.` : `Deletion date set to ${deleteAfter}.`
+      firstTime ? `Closed. Participant data will be deleted on ${formatDate(deleteAfter)}.` : `Deletion date set to ${formatDate(deleteAfter)}.`
     );
   };
 

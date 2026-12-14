@@ -93,7 +93,7 @@
 
 .table tbody td {
   background-color: var(--background);
-  transition: background-color 140ms ease;
+  transition: background-color var(--duration-hover) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -103,7 +103,7 @@
 }
 
 .table tbody tr.rowSelected td {
-  background-color: var(--accent-sage-subtle);
+  background: var(--gradient-chip);
 }
 
 .badge {
@@ -152,7 +152,7 @@
 }
 
 .badgeActive {
-  background-color: var(--success-bg);
+  background: var(--gradient-badge-success);
   color: var(--success);
 }
 
@@ -166,6 +166,23 @@
   .floatingBulkBar {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* left: 50% would otherwise cap the bar at half the screen and wrap the count. */
+.floatingBulkBar {
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-3));
+}
+
+.floatingBulkBar > span {
+  white-space: nowrap;
+}
+
+/* Above the floating tab bar wherever that is shown, not on top of it. */
+@media not all and (min-width: 1024px) and (min-height: 480px) {
+  .floatingBulkBar {
+    bottom: calc(60px + max(var(--space-3), env(safe-area-inset-bottom, 0px)) + var(--space-3));
   }
 }
 
@@ -194,11 +211,11 @@
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 120ms ease, transform var(--duration-press-in) var(--ease-out);
+  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-out) var(--ease-out);
 }
 
 .rowActionMore {
@@ -208,6 +225,7 @@
 .rowAction:active {
   transform: scale(0.96);
   background: var(--surface-muted);
+  transition-duration: var(--duration-press-in);
 }
 
 .rowAction:focus-visible {

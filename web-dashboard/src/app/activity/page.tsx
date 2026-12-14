@@ -17,7 +17,7 @@ interface Entry {
 }
 
 export default function ActivityPage() {
-  const { activeStudy } = useStudy();
+  const { activeStudy, loading: studyLoading } = useStudy();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -25,6 +25,9 @@ export default function ActivityPage() {
   useEffect(() => {
     async function load() {
       if (!activeStudy) {
+        // Until the studies have loaded, "no study" is not known yet: keep the skeleton,
+        // or the page flashes its empty state (and its create button) first.
+        if (studyLoading) return;
         setEntries([]);
         setLoading(false);
         return;
@@ -40,7 +43,7 @@ export default function ActivityPage() {
       setLoading(false);
     }
     load();
-  }, [activeStudy]);
+  }, [activeStudy, studyLoading]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -69,7 +72,7 @@ export default function ActivityPage() {
   }, [filtered]);
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       <header
         style={{
           display: 'flex',
@@ -83,7 +86,8 @@ export default function ActivityPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Activity Log</h1>
           <p className="prose" style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            {`A tamper-resistant record of who changed what in ${activeStudy?.name || 'your study'}. Entries cannot be edited or deleted.`}
+            {/* No study name here: it arrives after the page and would rewrap this line. The header shows it. */}
+            A tamper-resistant record of who changed what in this study. Entries cannot be edited or deleted.
           </p>
         </div>
 

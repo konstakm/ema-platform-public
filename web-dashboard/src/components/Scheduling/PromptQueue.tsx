@@ -7,9 +7,10 @@ import { formatDateTime, getDisplayPreferences, zonedParts, zonedToDate } from '
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { logAudit } from '@/utils/audit';
 import { fetchAll } from '@/utils/fetchAll';
-import { movedExpiry, windowProblem } from '@/utils/scheduling';
+import { hasPassed, movedExpiry, windowProblem } from '@/utils/scheduling';
 import { getErrorMessage, type SurveyRow } from '@/types/ema';
 import styles from './sends.module.css';
+import { StableLabel } from '@/components/UI/Button';
 
 interface ScheduleItem {
   id: string;
@@ -79,11 +80,27 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       toast('Enter a valid date and time.', 'error');
       return;
     }
+    // An untouched past time may be saved again; moving a send into the past would deliver it at once.
+    const moved = Math.abs(nextTrigger.getTime() - Date.parse(editingSchedule.trigger_time)) >= 60_000;
+    const cancelled = editingSchedule.status === 'cancelled';
+    if ((moved || cancelled) && hasPassed(nextTrigger)) {
+      toast('That time has already passed. Choose a later one.', 'error');
+      return;
+    }
     setSavingEdit(true);
+    if (cancelled) {
+      // Closing a study cancels its sends; nothing may go out while it is closed.
+      const { data: study, error: studyError } = await supabase.from('studies').select('closed_at').eq('id', studyId).single();
+      if (studyError || study?.closed_at) {
+        setSavingEdit(false);
+        toast(studyError ? `Failed to update schedule: ${studyError.message}` : 'This study is closed, so nothing can be sent. Reopen it first.', 'error');
+        return;
+      }
+    }
     const nextExpires = movedExpiry(editingSchedule.trigger_time, editingSchedule.expires_at, nextTrigger, editingSchedule.expiry_minutes);
     // The push scheduler only sends pending rows: a sent or missed prompt moved
     // to a new time has to become pending again, or it is never delivered.
-    const reopen = editingSchedule.status === 'sent' || editingSchedule.status === 'missed';
+    const reopen = cancelled || editingSchedule.status === 'sent' || editingSchedule.status === 'missed';
 
     const { error } = await supabase
       .from('schedules')
@@ -103,7 +120,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       toast(`Failed to update schedule: ${error.message}`, 'error');
     } else {
       void logAudit(studyId, 'Scheduled send moved', `Moved to ${formatDateTime(nextTrigger)}`);
-      toast('Scheduled send updated.', 'success');
+      toast(cancelled ? 'The send is scheduled again.' : 'Scheduled send updated.', 'success');
       setEditingSchedule(null);
       fetchData();
     }
@@ -443,7 +460,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
               onClick={handleSaveScheduleEdit}
               disabled={savingEdit}
             >
-              {savingEdit ? 'Saving...' : 'Save Changes'}
+              <StableLabel current={savingEdit ? 'Saving...' : 'Save Changes'} labels={['Saving...', 'Save Changes']} />
             </button>
           </div>
         </div>

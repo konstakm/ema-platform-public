@@ -8,7 +8,7 @@ import { formatDate } from '@/utils/format';
 import { fetchAll } from '@/utils/fetchAll';
 import { isSchedulable, ruleLine, rulesForMode, type ScheduleRule } from '@/utils/scheduling';
 import { useStudy } from '@/components/StudyContext/StudyContext';
-import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { StudyPath, StudyPathView } from '@/components/Scheduling/StudyPath';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { SkeletonBlock } from '@/components/UI/Skeleton';
 import { Tooltip } from '@/components/UI/Tooltip';
@@ -20,7 +20,7 @@ interface SurveyListItem extends SurveyRow {
 }
 
 export default function SurveysPage() {
-  const { activeStudy } = useStudy();
+  const { activeStudy, loading: studyLoading } = useStudy();
   const [surveys, setSurveys] = useState<SurveyListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'archived'>('all');
@@ -69,6 +69,9 @@ export default function SurveysPage() {
   useEffect(() => {
     async function fetchSurveys() {
       if (!activeStudy) {
+        // Until the studies have loaded, "no study" is not known yet: keep the skeleton,
+        // or the page flashes its empty state (and its create button) first.
+        if (studyLoading) return;
         setSurveys([]);
         setLoading(false);
         return;
@@ -91,7 +94,7 @@ export default function SurveysPage() {
       setLoading(false);
     }
     fetchSurveys();
-  }, [activeStudy]);
+  }, [activeStudy, studyLoading]);
 
   const activeCount = useMemo(() => surveys.filter((s) => s.is_active).length, [surveys]);
   const archivedCount = useMemo(() => surveys.filter((s) => !s.is_active).length, [surveys]);
@@ -112,7 +115,7 @@ export default function SurveysPage() {
   }, [surveys, statusFilter, query]);
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Surveys</h1>
@@ -132,13 +135,18 @@ export default function SurveysPage() {
         </div>
       </header>
 
-      {activeStudy && (
+      {(activeStudy || studyLoading) && (
         <div style={{ marginBottom: 'var(--space-5)' }}>
-          <StudyPath studyId={activeStudy.id} scheduleMode={activeStudy.schedule_mode} currentHref="/surveys" />
+          {activeStudy ? (
+            <StudyPath studyId={activeStudy.id} scheduleMode={activeStudy.schedule_mode} currentHref="/surveys" />
+          ) : (
+            <StudyPathView path={null} />
+          )}
         </div>
       )}
 
-      {!loading && surveys.length > 0 && (
+      {/* Shown while loading too: it sits above the cards, so arriving late would push them down */}
+      {(loading || surveys.length > 0) && (
         <div className={styles.toolbar}>
           <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: '340px' }}>
             <Search
@@ -165,7 +173,6 @@ export default function SurveysPage() {
 
           <SegmentedControl
             ariaLabel="Filter surveys by status"
-            variant="pill"
             value={statusFilter}
             onChange={setStatusFilter}
             options={[
@@ -269,6 +276,14 @@ export default function SurveysPage() {
                           ? 'No participants yet'
                           : `${current.answeredBy.get(survey.id)?.size ?? 0} of ${current.participantIds.size} participants have answered`}
                       </span>
+                    </div>
+                  )}
+                  {/* The two status lines arrive after the cards: hold their place so the
+                      footer (and the next row of cards) does not drop when they land. */}
+                  {!current && survey.is_active && (
+                    <div className={styles.status} aria-hidden="true">
+                      <span>{'\u00a0'}</span>
+                      <span>{'\u00a0'}</span>
                     </div>
                   )}
 

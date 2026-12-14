@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
+import { StableLabel } from '@/components/UI/Button';
 
 const LANGS = [
   { code: 'fi', label: 'Suomi' },
@@ -140,7 +141,7 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
       ))}
 
       <button className="btn btn-primary" onClick={save} disabled={saving || !loaded}>
-        <Save size={16} /> {saving ? 'Saving...' : 'Save texts'}
+        <Save size={16} /> <StableLabel current={saving ? 'Saving...' : 'Save texts'} labels={['Saving...', 'Save texts']} />
       </button>
       {message && (
         <p style={{ color: message.error ? 'var(--danger)' : 'var(--primary)', fontSize: 'var(--text-md)', marginBottom: 0 }}>{message.text}</p>

@@ -11,11 +11,12 @@
 
 /* Holds the place while the study's progress loads, so the page does not jump. */
 .loading {
-  min-height: 8.5rem;
+  /* The loaded card's height: steps, the "Next" line and its button */
+  min-height: 151px;
 }
 
 .loadingShort {
-  min-height: 4.5rem;
+  min-height: 78px;
 }
 
 .steps {
@@ -35,7 +36,7 @@
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-full);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--foreground-muted);
   text-decoration: none;
   transition: transform var(--duration-press-out) var(--ease-out);
@@ -76,9 +77,9 @@
 }
 
 .step .mark.done {
-  background: var(--success-bg);
-  border-color: transparent;
-  color: var(--success);
+  background: var(--gradient-chip);
+  border-color: var(--surface-border);
+  color: var(--foreground);
 }
 
 .label {
@@ -127,6 +128,15 @@
     padding: var(--space-3) var(--space-2);
   }
 
+  /* Taller here: the steps stack their labels and the "Next" button wraps below its text */
+  .loading {
+    min-height: 236px;
+  }
+
+  .loadingShort {
+    min-height: 82px;
+  }
+
   /* Columns as wide as their words, so "Participants" stays whole. */
   .steps {
     grid-template-columns: repeat(4, auto);
@@ -148,5 +158,12 @@
 @media (max-width: 640px) {
   .doneOnPhone {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step:active,
+  .step:hover {
+    transform: none;
   }
 }

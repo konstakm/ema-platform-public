@@ -5,17 +5,28 @@ function evalCondition(
 ): boolean {
   const depQ = allQuestions[rule.question_order];
   if (!depQ) return true;
-  const actual = answers[depQ.id];
-  if (actual === null || actual === undefined || actual === '') return false;
+  // A choice answer is the text the participant saw, which may be a translation;
+  // conditions are written in the base language.
+  const shown: string[] = depQ.options?.choices ?? [];
+  const base: string[] = depQ.baseChoices ?? [];
+  const given = [answers[depQ.id]]
+    .flat()
+    .filter((a) => a !== null && a !== undefined && a !== '')
+    .map((a) => {
+      const i = shown.length === base.length ? shown.indexOf(a) : -1;
+      return i >= 0 ? base[i] : a;
+    });
+  if (given.length === 0) return false;
 
-  const actualNum = Number(actual);
+  const includes = given.some((a) => String(a).toLowerCase() === String(rule.value).toLowerCase());
+  const actualNum = Number(given[0]);
   const targetNum = Number(rule.value);
 
   switch (rule.operator) {
     case 'eq':
-      return String(actual).toLowerCase() === String(rule.value).toLowerCase();
+      return includes;
     case 'neq':
-      return String(actual).toLowerCase() !== String(rule.value).toLowerCase();
+      return !includes;
     case 'gt':
       return !isNaN(actualNum) && !isNaN(targetNum) && actualNum > targetNum;
     case 'lt':

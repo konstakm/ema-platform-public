@@ -16,7 +16,7 @@ export default function AllSendsPage() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
-    <div className={`fade-in ${styles.container}`}>
+    <div className={`page-enter ${styles.container}`}>
       <header className={styles.header}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-4)' }}>
           <Link href="/surveys" className="btn" aria-label="Back to surveys">

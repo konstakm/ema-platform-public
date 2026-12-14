@@ -8,6 +8,7 @@ import { STUDY_TEMPLATES, type StudyTemplate } from '@/utils/studyTemplates';
 import { logAudit } from '@/utils/audit';
 import type { StudySummary, ScheduleMode } from '@/types/ema';
 import styles from '@/app/protocols/page.module.css';
+import { StableLabel } from '@/components/UI/Button';
 
 function localToDbTime(local: string) {
   const clean = local.trim();
@@ -258,7 +259,7 @@ export function CreateStudyModal({
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={creating}>
-              {creating ? 'Creating...' : 'Create Study'}
+              <StableLabel current={creating ? 'Creating...' : 'Create Study'} labels={['Creating...', 'Create Study']} />
             </button>
           </div>
         </form>

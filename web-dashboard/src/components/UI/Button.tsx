@@ -71,3 +71,19 @@ export function ButtonStatusLabel({
     </span>
   );
 }
+
+/**
+ * A button label that keeps the width of its widest text, so the button does not resize
+ * (and move the buttons beside it) when it changes, e.g. Save → Saving...
+ */
+export function StableLabel({ current, labels }: { current: string; labels: string[] }) {
+  return (
+    <span className="stable-label">
+      {labels.map((label) => (
+        <span key={label} data-current={label === current ? 'true' : undefined}>
+          {label}
+        </span>
+      ))}
+    </span>
+  );
+}

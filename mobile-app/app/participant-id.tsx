@@ -152,7 +152,7 @@ export default function ParticipantIdScreen() {
           ]}
         >
           <View style={styles.topRow}>
-            <Text style={[styles.kicker, { color: colors.sageDeep }]}>
+            <Text style={[styles.kicker, { color: colors.ink }]}>
               {t('participant_id.step_kicker', { step: 3, total: totalSteps })}
             </Text>
             <PressableScale
@@ -175,7 +175,7 @@ export default function ParticipantIdScreen() {
           <Text style={[styles.title, { color: colors.ink }]}>{t('participant_id.title')}</Text>
 
           <View style={[styles.idBox, { backgroundColor: colors.sageSubtle }]}>
-            <Text selectable style={[styles.idText, { color: colors.sageDeep }]}>
+            <Text selectable style={[styles.idText, { color: colors.ink }]}>
               {participantCode}
             </Text>
           </View>
@@ -203,7 +203,7 @@ export default function ParticipantIdScreen() {
             <Text
               style={[
                 styles.copyPillText,
-                { color: copied ? colors.sageDeep : colors.ink },
+                { color: colors.ink },
               ]}
             >
               {copied ? t('participant_id.copied') : t('participant_id.copy')}
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     gap: BRAND.space[2],
   },
   kicker: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
@@ -276,11 +276,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backPillText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
   },
   title: {
-    fontSize: 24,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
@@ -294,13 +294,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   idText: {
-    fontSize: 26,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     letterSpacing: 2.6,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   subtitle: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 20,
   },
   copyPill: {
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: BRAND.space[4],
   },
   copyPillText: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
   warningBox: {
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   },
   warningText: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     lineHeight: 18,
   },
   errorText: {

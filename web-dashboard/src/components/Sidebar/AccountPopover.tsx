@@ -63,7 +63,7 @@ export function AccountPopover({ userEmail }: { userEmail: string | null }) {
                         className={styles.accountActionBtn}
                       >
                         <span className={styles.accountActionTop}>
-                          <CreditCard size={14} style={{ color: 'var(--accent-sage-deep)' }} />
+                          <CreditCard size={14} style={{ color: 'var(--foreground)' }} />
                           <span>Plan and billing</span>
                         </span>
                         <span className={styles.accountActionSub}>Your plan, its limits and invoices</span>
@@ -76,7 +76,7 @@ export function AccountPopover({ userEmail }: { userEmail: string | null }) {
                       className={styles.accountActionBtn}
                     >
                       <span className={styles.accountActionTop}>
-                        <UserCheck size={14} style={{ color: 'var(--accent-sage-deep)' }} />
+                        <UserCheck size={14} style={{ color: 'var(--foreground)' }} />
                         <span>Change Profile / Switch Account</span>
                       </span>
                       <span className={styles.accountActionSub}>

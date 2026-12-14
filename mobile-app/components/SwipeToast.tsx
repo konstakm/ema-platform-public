@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   hint: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '600',
     opacity: 0.65,
   },

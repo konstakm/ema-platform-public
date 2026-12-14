@@ -23,7 +23,7 @@ import { mergeMessages } from '../../utils/chatMessages';
 import { formatTime, localeFor } from '../../utils/format';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
-import { DimmedContent } from '../../constants/motion';
+import { DimmedContent, EASE_OUT } from '../../constants/motion';
 
 export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
@@ -184,7 +184,7 @@ export default function ChatScreen() {
 
     return (
       <Animated.View
-        entering={isNew && !reduced ? FadeInDown.duration(200) : undefined}
+        entering={isNew && !reduced ? FadeInDown.duration(200).easing(EASE_OUT) : undefined}
         style={[styles.msgWrapper, isMe ? styles.msgRight : styles.msgLeft]}
       >
         <View
@@ -253,7 +253,7 @@ export default function ChatScreen() {
             ListHeaderComponent={
               <View style={styles.edHeader}>
                 <View style={styles.edHeaderLeft}>
-                  <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
+                  <Text style={[styles.participantKicker, { color: colors.ink }]}>
                     {participantCode
                       ? t('dashboard.participant_kicker', { code: participantCode })
                       : t('dashboard.participant_anon')}
@@ -294,6 +294,7 @@ export default function ChatScreen() {
                   {
                     backgroundColor: colors.surface,
                     borderColor: colors.border,
+                    shadowColor: colors.shadow,
                   },
                 ]}
               >
@@ -319,7 +320,7 @@ export default function ChatScreen() {
                 styles.chatInput,
                 {
                   backgroundColor: colors.surface,
-                  borderColor: focused ? colors.sageDeep : colors.border,
+                  borderColor: focused ? colors.sageDeep : colors.borderControl,
                   color: colors.ink,
                 },
               ]}
@@ -384,7 +385,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   participantKicker: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   edGreeting: {
-    fontSize: 30,
+    fontSize: BRAND.fontSize.display,
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 33,
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
   },
   edSub: {
     marginTop: 6,
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19,
   },
   leavePill: {
@@ -413,10 +414,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   leavePillText: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   emptyCard: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 1,
     marginTop: 24,
     borderRadius: 22,
     borderWidth: 1,
@@ -426,7 +431,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     textAlign: 'center',
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 21,
   },
   msgWrapper: {
@@ -452,11 +457,11 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 5,
   },
   msgText: {
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
     lineHeight: 20.5,
   },
   timeText: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     marginTop: 4,
     paddingHorizontal: 2,
   },
@@ -474,7 +479,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: BRAND.radius.pill,
     borderWidth: 1,
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
   },
   sendPill: {
     minHeight: 46,
@@ -484,7 +489,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sendPillText: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
 });

@@ -188,6 +188,7 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
         >
           <input
             type="email"
+            required
             aria-label="Researcher email"
             placeholder="colleague@university.edu"
             value={email}

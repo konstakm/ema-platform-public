@@ -76,7 +76,7 @@ export default function SessionDateScreen() {
             },
           ]}
         >
-          <Text style={[styles.kicker, { color: colors.sageDeep }]}>
+          <Text style={[styles.kicker, { color: colors.ink }]}>
             {t('session_date.step_kicker')}
           </Text>
 
@@ -100,7 +100,7 @@ export default function SessionDateScreen() {
                     padding: 14,
                     borderRadius: BRAND.radius.md,
                     border: `1.5px solid ${colors.borderStrong}`,
-                    fontSize: 16,
+                    fontSize: BRAND.fontSize.base,
                     color: colors.ink,
                     backgroundColor: colors.surfaceMuted,
                     fontFamily: 'inherit',
@@ -128,7 +128,7 @@ export default function SessionDateScreen() {
                   styles.nativeInput,
                   {
                     backgroundColor: colors.surfaceMuted,
-                    borderColor: colors.borderStrong,
+                    borderColor: colors.borderControl,
                     color: colors.ink,
                   },
                 ]}
@@ -143,7 +143,7 @@ export default function SessionDateScreen() {
               color={colors.sageDeep}
               style={{ marginTop: 2 }}
             />
-            <Text style={[styles.infoText, { color: colors.sageDeep }]}>
+            <Text style={[styles.infoText, { color: colors.ink }]}>
               {t('session_date.info')}
             </Text>
           </View>
@@ -182,21 +182,21 @@ const styles = StyleSheet.create({
     gap: BRAND.space[3],
   },
   kicker: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   title: {
-    fontSize: 24,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 20,
   },
   inputContainer: {
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: BRAND.radius.md,
     padding: 14,
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '600',
   },
   infoBox: {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     gap: BRAND.space[3],
   },
   infoText: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     lineHeight: 19,
     fontWeight: '500',
     flex: 1,

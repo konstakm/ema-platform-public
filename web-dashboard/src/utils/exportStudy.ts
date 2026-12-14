@@ -1,5 +1,6 @@
 import { supabase } from '@/utils/supabase';
 import { answeredAt, daysBetweenDates, localDate } from './studyTime';
+import { choiceInBaseLanguage, optionIndex } from './choiceAnswer';
 import { csvCell } from './csv';
 import { fetchAll } from './fetchAll';
 
@@ -105,35 +106,6 @@ export function downloadText(filename: string, content: string, mime = 'text/pla
 
 export function downloadCsv(filename: string, csv: string) {
   downloadText(filename, csv, 'text/csv;charset=utf-8');
-}
-
-function singleOptionIndex(q: Question, value: string): number | null {
-  const normalized = value.trim().toLowerCase();
-  const lists: (string[] | undefined)[] = [q.options?.choices];
-  if (q.translations && typeof q.translations === 'object') {
-    for (const tr of Object.values(q.translations)) {
-      if (tr?.options?.choices) lists.push(tr.options.choices);
-    }
-  }
-  for (const list of lists) {
-    if (!list) continue;
-    const exact = list.indexOf(value);
-    if (exact >= 0) return exact;
-    const fuzzy = list.findIndex((c) => c.trim().toLowerCase() === normalized);
-    if (fuzzy >= 0) return fuzzy;
-  }
-  return null;
-}
-
-function optionIndex(q: Question, value: unknown): number | string | null {
-  if (typeof value === 'string') return singleOptionIndex(q, value);
-  if (Array.isArray(value)) {
-    const indices = value
-      .map((item) => (typeof item === 'string' ? singleOptionIndex(q, item) : null))
-      .filter((idx): idx is number => idx !== null);
-    return indices.length > 0 ? indices.join(' | ') : null;
-  }
-  return null;
 }
 
 function median(values: number[]): number | null {
@@ -263,6 +235,7 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
       question_type: q?.question_type,
       question_text: q?.text,
       answer: Array.isArray(value) ? value.join(' | ') : value,
+      answer_en: isChoice && q ? choiceInBaseLanguage(q, value) : null,
       answer_number:
         typeof value === 'number'
           ? value
@@ -376,6 +349,7 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
         'question_type',
         'question_text',
         'answer',
+        'answer_en',
         'answer_number',
         'answered_at_utc',
         'answered_local_date',

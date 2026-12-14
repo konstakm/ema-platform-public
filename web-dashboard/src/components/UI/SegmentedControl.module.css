@@ -5,7 +5,7 @@
   grid-auto-columns: minmax(max-content, 1fr);
   align-items: center;
   padding: 2px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   /* A filled, borderless groove: the raised thumb alone shows the selection. */
   background: color-mix(in srgb, var(--foreground) 6%, var(--surface-muted));
   gap: 0;
@@ -24,18 +24,6 @@
   width: 100%;
 }
 
-.pill {
-  border-radius: var(--radius-full);
-}
-
-.compact {
-  border-radius: var(--radius-sm);
-}
-
-.pill.compact {
-  border-radius: var(--radius-full);
-}
-
 .item {
   position: relative;
   z-index: 1;
@@ -46,7 +34,7 @@
   min-height: 30px;
   padding: var(--space-1) var(--space-3);
   border: 0;
-  border-radius: calc(var(--radius-md) - 3px);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--foreground-muted);
   font-family: var(--font-sans);
@@ -61,22 +49,13 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition:
-    color 160ms ease,
+    color var(--duration-hover) var(--ease-out),
     transform var(--duration-press-out) var(--ease-out);
-}
-
-.pill .item {
-  border-radius: var(--radius-full);
 }
 
 .compact .item {
   min-height: 28px;
   padding: 2px var(--space-3);
-  border-radius: 6px;
-}
-
-.pill.compact .item {
-  border-radius: var(--radius-full);
 }
 
 .item:active:not(:disabled) {
@@ -118,6 +97,8 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
+  /* The slide scales from the left edge (see SegmentedControl.tsx) */
+  transform-origin: left center;
   background: var(--surface);
   /* Raised above the groove: a hairline plus a soft drop, like a physical knob. */
   box-shadow: var(--shadow-sm);
@@ -145,8 +126,8 @@
 }
 
 .item[data-active='true'] .badge {
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
+  background: var(--gradient-chip);
+  color: var(--foreground);
 }
 
 @media (max-width: 640px), (pointer: coarse) {
@@ -167,10 +148,17 @@
 
 @media (prefers-reduced-motion: reduce) {
   .item {
-    transition: color 120ms ease;
+    transition: color var(--duration-hover) var(--ease-out);
   }
 
   .item:active:not(:disabled) {
     transform: none;
   }
+}
+
+/* Fade the right edge only while an option is actually cut off there (SegmentedControl.tsx
+   sets the attribute), so the fade always means "scroll for more". */
+.track[data-clipped] {
+  -webkit-mask-image: linear-gradient(90deg, black calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(90deg, black calc(100% - 1.5rem), transparent);
 }

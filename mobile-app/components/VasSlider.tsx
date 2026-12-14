@@ -19,7 +19,7 @@ interface VasSliderProps {
 
 /**
  * Unanchored Clinical VAS Slider:
- * - Displays "—" and muted midpoint thumb before first interaction to eliminate anchoring bias
+ * - Displays "—" and a hollow (unfilled) midpoint thumb before first interaction to eliminate anchoring bias
  * - Filled sageDeep progress track + scale(1.12) active thumb on Web + native UISlider/SeekBar on iOS/Android
  * - touch-action: pan-y on Web so vertical scroll never fights horizontal dragging
  */
@@ -97,10 +97,11 @@ export function VasSlider({
           style={
             {
               '--ema-track-bg': touched
-                ? `linear-gradient(to right, ${colors.sageDeep} 0%, ${colors.sageDeep} ${pct}%, ${colors.border} ${pct}%, ${colors.border} 100%)`
-                : colors.border,
-              '--ema-thumb-bg': touched ? colors.ink : colors.sageSoft,
-              '--ema-thumb-border': colors.surface,
+                ? `linear-gradient(to right, ${colors.sageDeep} 0%, ${colors.sageDeep} ${pct}%, ${colors.borderControl} ${pct}%, ${colors.borderControl} 100%)`
+                : colors.borderControl,
+              // Untouched: a hollow ring — visible, but it doesn't read as a chosen value.
+              '--ema-thumb-bg': touched ? colors.ink : colors.surface,
+              '--ema-thumb-border': touched ? colors.surface : colors.borderControl,
             } as React.CSSProperties
           }
         />
@@ -114,9 +115,9 @@ export function VasSlider({
           value={currentVal}
           tapToSeek
           onValueChange={handleStepChange}
-          minimumTrackTintColor={touched ? colors.sageDeep : colors.borderStrong}
-          maximumTrackTintColor={colors.border}
-          thumbTintColor={touched ? colors.ink : colors.sageSoft}
+          minimumTrackTintColor={touched ? colors.sageDeep : colors.borderControl}
+          maximumTrackTintColor={colors.borderControl}
+          thumbTintColor={touched ? colors.ink : colors.borderControl}
         />
       )}
 
@@ -151,7 +152,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   valuePillText: {
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
   },
   nativeSlider: {
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     textAlign: 'center',
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '500',
     marginTop: BRAND.space[1],
   },

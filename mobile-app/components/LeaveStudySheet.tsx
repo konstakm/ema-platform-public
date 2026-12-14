@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from './AppText';
 import { Button } from './Button';
 import { DraggableSheet } from './DraggableSheet';
-import { PressableScale } from './PressableScale';
+import { ColorFadeText, PressableScale } from './PressableScale';
 import { useToast } from './SwipeToast';
 import { supabase } from '../utils/supabase';
 import { clearParticipantDevice } from '../utils/clearLocalData';
@@ -205,7 +205,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
         {/* Both questions follow the layout of the survey screen's questions */}
         <View style={styles.question}>
           <View style={styles.qHeaderRow}>
-            <Text style={[styles.questionIndex, { color: colors.sageDeep }]}>01</Text>
+            <Text style={[styles.questionIndex, { color: colors.ink }]}>01</Text>
             <Text style={[styles.optionalTag, { color: colors.inkMuted }]}>
               {t('survey.optional')}
             </Text>
@@ -221,6 +221,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
                   key={reason}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
+                  animateColors
                   onPress={() => {
                     Haptics.selectionAsync();
                     setSelectedReason(selected ? null : reason);
@@ -233,25 +234,25 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
                     },
                   ]}
                 >
-                  <Text
+                  <ColorFadeText
                     style={[
                       styles.choiceText,
                       {
                         color: selected ? colors.onPrimary : colors.ink,
-                        fontWeight: selected ? '600' : '500',
+                        fontWeight: '500',
                       },
                     ]}
                   >
                     {reason}
-                  </Text>
-                  <Text
+                  </ColorFadeText>
+                  <ColorFadeText
                     style={[
                       styles.choiceTick,
                       { color: selected ? colors.onPrimary : 'transparent' },
                     ]}
                   >
                     ✓
-                  </Text>
+                  </ColorFadeText>
                 </PressableScale>
               );
             })}
@@ -260,7 +261,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
 
         <View style={styles.question}>
           <View style={styles.qHeaderRow}>
-            <Text style={[styles.questionIndex, { color: colors.sageDeep }]}>02</Text>
+            <Text style={[styles.questionIndex, { color: colors.ink }]}>02</Text>
             <Text style={[styles.optionalTag, { color: colors.inkMuted }]}>
               {t('survey.optional')}
             </Text>
@@ -280,7 +281,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
               styles.noteInput,
               {
                 backgroundColor: colors.surfaceMuted,
-                borderColor: colors.border,
+                borderColor: colors.borderControl,
                 color: colors.ink,
               },
             ]}
@@ -334,7 +335,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   prefLabel: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   prefPills: {
@@ -354,18 +355,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   miniPillText: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
   },
   title: {
-    fontSize: 20,
+    fontSize: BRAND.fontSize.xl,
     fontWeight: '700',
     letterSpacing: -0.45,
     marginBottom: 6,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   desc: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19,
     marginBottom: BRAND.space[3],
   },
@@ -379,17 +380,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   questionIndex: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
     letterSpacing: 0.7,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   optionalTag: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
   },
   questionText: {
-    fontSize: 16.5,
+    fontSize: BRAND.fontSize.headline,
     fontWeight: '700',
     letterSpacing: -0.25,
     lineHeight: 22,
@@ -411,11 +412,11 @@ const styles = StyleSheet.create({
   },
   choiceText: {
     flex: 1,
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
     lineHeight: 20,
   },
   choiceTick: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '700',
   },
   noteInput: {
@@ -424,7 +425,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     lineHeight: 22,
     textAlignVertical: 'top',
   },

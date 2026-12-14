@@ -51,7 +51,7 @@ export function SettingsPopover({
                   <div className={styles.settingsPopoverBody}>
                     <div className={styles.popoverHeader}>
                       <div className={styles.popoverTitleRow}>
-                        <Settings size={15} style={{ color: 'var(--accent-sage-deep)' }} />
+                        <Settings size={15} style={{ color: 'var(--foreground)' }} />
                         <strong>Settings</strong>
                       </div>
                       <PopoverClose className={styles.popoverClose} aria-label="Close settings">

@@ -39,7 +39,7 @@ export function ScheduleSimulator({ rules }: { rules: ScheduleRule[] }) {
           </p>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 70, overflowX: 'auto' }} role="img" aria-label={`${total} sends over ${days.length} days`}>
             {counts.map((c, i) => (
-              <div key={i} title={(c === 1 ? `Day ${i + 1}: ${c} send` : `Day ${i + 1}: ${c} sends`)} style={{ flex: '1 0 6px', minWidth: 6, height: c === 0 ? 3 : `${(c / max) * 100}%`, background: c === 0 ? 'var(--border-strong)' : 'var(--accent-sage-deep)', borderRadius: 2 }} />
+              <div key={i} title={(c === 1 ? `Day ${i + 1}: ${c} send` : `Day ${i + 1}: ${c} sends`)} style={{ flex: '1 0 6px', minWidth: 6, height: c === 0 ? 3 : `${(c / max) * 100}%`, background: c === 0 ? 'var(--border-strong)' : 'var(--gradient-bar)', borderRadius: 2 }} />
             ))}
           </div>
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', marginTop: 'var(--space-2)' }}>

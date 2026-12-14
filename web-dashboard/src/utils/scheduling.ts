@@ -114,6 +114,11 @@ export function windowProblem(start: string | null, end: string | null, promptsP
   return null;
 }
 
+/** A send set for a moment already gone would be delivered at once. */
+export function hasPassed(at: Date): boolean {
+  return at.getTime() < Date.now();
+}
+
 /** The time limit of a send that is moved: it keeps the same room to answer. */
 export function movedExpiry(oldTrigger: string, oldExpiresAt: string | null | undefined, newTrigger: Date, expiryMinutes: number | null | undefined): string | null {
   if (expiryMinutes) return new Date(newTrigger.getTime() + Number(expiryMinutes) * 60_000).toISOString();
