@@ -13,6 +13,26 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # The Expo SDK pins these to the versions it was built with (see
+      # `npx expo install --check`). React Native's 0.x releases count as
+      # minor updates but are not compatible with the current SDK. Update
+      # them together with `npx expo install --fix` when moving to a new SDK.
+      - dependency-name: 'react'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: 'react-dom'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: '@types/react'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: 'react-native'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: 'react-native-*'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: '@react-native-community/*'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: '@react-navigation/*'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: 'expo-*'
+        update-types: ['version-update:semver-minor']
     groups:
       minor-and-patch:
         update-types: ['minor', 'patch']
