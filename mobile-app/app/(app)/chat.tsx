@@ -21,7 +21,7 @@ import { TopScrollFade } from '../../components/TopScrollFade';
 import { supabase } from '../../utils/supabase';
 import { mergeMessages } from '../../utils/chatMessages';
 import { formatTime, localeFor } from '../../utils/format';
-import { BRAND } from '../../constants/brand';
+import { BRAND, FONT } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent, EASE_OUT } from '../../constants/motion';
 
@@ -381,14 +381,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   edGreeting: {
     fontSize: BRAND.fontSize.display,
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 33,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   edSub: {
     marginTop: 6,

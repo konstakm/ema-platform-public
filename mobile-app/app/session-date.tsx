@@ -9,7 +9,7 @@ import { Text, TextInput } from '../components/AppText';
 import { Button } from '../components/Button';
 import { supabase } from '../utils/supabase';
 import { studyText, textsForOwnStudy } from '../utils/studyTexts';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function SessionDateScreen() {
@@ -186,14 +186,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   title: {
     fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   subtitle: {
     fontSize: BRAND.fontSize.md,

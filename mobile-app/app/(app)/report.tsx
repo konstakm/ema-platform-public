@@ -27,8 +27,9 @@ import { TrajectoryChart } from '../../components/TrajectoryChart';
 import { buildMetrics, buildReportCsv, computeAdherence, type ReportRow } from '../../utils/reportData';
 import { fetchAll } from '../../utils/fetchAll';
 import { supabase } from '../../utils/supabase';
-import { BRAND } from '../../constants/brand';
+import { BRAND, FONT } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
+import { formatCount } from '../../utils/format';
 import { DimmedContent, EASE_OUT } from '../../constants/motion';
 
 export default function ReportScreen() {
@@ -140,8 +141,7 @@ export default function ReportScreen() {
     showToast(t('report.export_toast'));
   };
 
-  const fmtNum = (n: number) =>
-    new Intl.NumberFormat(i18n.language === 'fi' ? 'fi-FI' : 'en-US').format(n);
+  const fmtNum = (n: number) => formatCount(n, i18n.language);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
@@ -354,14 +354,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   edGreeting: {
     fontSize: BRAND.fontSize.display,
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 33,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   edSub: {
     marginTop: 6,
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     letterSpacing: -0.8,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   progressTrack: {
     height: 4,

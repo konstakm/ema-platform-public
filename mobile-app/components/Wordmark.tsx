@@ -1,10 +1,10 @@
 import React from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from './AppText';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 
 const DEFAULT_NAME = 'EMA Survey Studio';
-const fontFamily = Platform.OS === 'web' ? BRAND.fonts.display : undefined;
+const fontFamily = FONT.display;
 
 /**
  * The product name as lettered in the logo: a heavy "EMA" with a spaced

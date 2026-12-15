@@ -42,7 +42,7 @@ import {
   isBlank,
   resolvePiping,
 } from '../../../utils/surveyLogic';
-import { BRAND } from '../../../constants/brand';
+import { BRAND, FONT } from '../../../constants/brand';
 import { useTenantTheme } from '../../../constants/ThemeContext';
 import {
   DimmedContent,
@@ -943,7 +943,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     marginTop: BRAND.space[4],
     textAlign: 'center',
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   lockedBody: {
     fontSize: BRAND.fontSize.md,
@@ -986,7 +986,7 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize.base,
     fontWeight: '700',
     letterSpacing: -0.25,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   chromeMeta: {
     fontSize: BRAND.fontSize.xs,
@@ -1047,7 +1047,7 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.7,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   optionalTag: {
     fontSize: BRAND.fontSize.xs,
@@ -1059,7 +1059,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.25,
     lineHeight: 22,
     marginBottom: 2,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   noteInput: {
     minHeight: 86,

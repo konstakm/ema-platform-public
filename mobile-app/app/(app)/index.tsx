@@ -18,11 +18,11 @@ import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { TopScrollFade } from '../../components/TopScrollFade';
-import { formatDate, formatTime } from '../../utils/format';
+import { formatDate, formatTime, formatCount } from '../../utils/format';
 import { getLocalizedField } from '../../utils/i18n';
 import { useHomeSurveys } from '../../hooks/useHomeSurveys';
 import { useHomeWebSignals } from '../../hooks/useHomeWebSignals';
-import { BRAND } from '../../constants/brand';
+import { BRAND, FONT } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent } from '../../constants/motion';
 import ReminderSetup from '../../components/ReminderSetup';
@@ -170,8 +170,7 @@ export default function HomeDashboard() {
     return t('dashboard.greeting_evening');
   }, [t]);
 
-  const fmtCount = (n: number) =>
-    new Intl.NumberFormat(i18n.language === 'fi' ? 'fi-FI' : 'en-US').format(n);
+  const fmtCount = (n: number) => formatCount(n, i18n.language);
 
   const segmentOptions = useMemo(
     () =>
@@ -524,14 +523,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   edGreeting: {
     fontSize: BRAND.fontSize.display,
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 33,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   edSub: {
     marginTop: 6,
@@ -609,14 +608,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     opacity: 0.8,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   terracottaTitle: {
     fontSize: BRAND.fontSize.lg,
     fontWeight: '700',
     letterSpacing: -0.35,
     lineHeight: 22,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   terracottaSub: {
     fontSize: BRAND.fontSize.sm,
@@ -668,7 +667,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.28,
     lineHeight: 21,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   statusBadge: {
     overflow: 'hidden',

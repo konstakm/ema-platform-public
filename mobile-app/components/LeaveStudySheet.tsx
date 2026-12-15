@@ -12,7 +12,7 @@ import { useToast } from './SwipeToast';
 import { supabase } from '../utils/supabase';
 import { clearParticipantDevice } from '../utils/clearLocalData';
 import { syncOfflineQueue } from '../utils/offlineQueue';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme, type ThemePreference } from '../constants/ThemeContext';
 
 interface LeaveStudySheetProps {
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.45,
     marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   desc: {
     fontSize: BRAND.fontSize.md,
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
     letterSpacing: 0.7,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   optionalTag: {
     fontSize: BRAND.fontSize.xs,
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.25,
     lineHeight: 22,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   optionsList: {
     gap: 8,

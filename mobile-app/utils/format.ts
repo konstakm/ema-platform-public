@@ -11,3 +11,8 @@ export function formatTime(value: string | number | Date, language: string): str
 export function formatDate(value: string | number | Date, language: string): string {
   return new Date(value).toLocaleDateString(localeFor(language), { day: 'numeric', month: 'numeric', year: 'numeric' });
 }
+
+/** Whole numbers with the language's digit grouping: 1 234 or 1,234. */
+export function formatCount(value: number, language: string): string {
+  return new Intl.NumberFormat(localeFor(language)).format(value);
+}

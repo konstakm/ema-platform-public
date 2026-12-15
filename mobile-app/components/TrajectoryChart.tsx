@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import * as Haptics from '../utils/haptics';
 import { Text } from './AppText';
 import { PressableScale } from './PressableScale';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { axisTicks, fromPercent, type DayPoint, type Scale } from '../utils/trajectory';
 
@@ -185,7 +185,7 @@ export function TrajectoryChart({
                 x={0}
                 y={y(percent) + 4}
                 fontSize="10.5"
-                fontFamily={Platform.OS === 'web' ? BRAND.fonts.mono : undefined}
+                fontFamily={FONT.mono}
                 fill={colors.inkMuted}
               >
                 {ticks[i]}
@@ -242,7 +242,7 @@ export function TrajectoryChart({
                 x={x(i)}
                 y={HEIGHT - 14}
                 fontSize="10.5"
-                fontFamily={Platform.OS === 'web' ? BRAND.fonts.mono : undefined}
+                fontFamily={FONT.mono}
                 fill={colors.inkMuted}
                 textAnchor="middle"
               >
