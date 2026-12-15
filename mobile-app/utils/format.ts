@@ -11,10 +11,3 @@ export function formatTime(value: string | number | Date, language: string): str
 export function formatDate(value: string | number | Date, language: string): string {
   return new Date(value).toLocaleDateString(localeFor(language), { day: 'numeric', month: 'numeric', year: 'numeric' });
 }
-
-/** Chart axis label: "30.11. 16:00". */
-export function formatChartStamp(value: string | number | Date, language: string): string {
-  const d = new Date(value);
-  const day = d.toLocaleDateString(localeFor(language), { day: 'numeric', month: 'numeric' });
-  return `${day} ${String(d.getHours()).padStart(2, '0')}:00`;
-}
