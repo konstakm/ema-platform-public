@@ -13,17 +13,28 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
-      # The Expo SDK pins these to the versions it was built with (see
-      # `npx expo install --check`). React Native's 0.x releases count as
-      # minor updates but are not compatible with the current SDK. Update
-      # them together with `npx expo install --fix` when moving to a new SDK.
+      # The Expo SDK supports one version of these packages (see
+      # `npx expo install --check`). Update them together with
+      # `npx expo install --fix` when moving to a new SDK, not one by one.
+      # React Native's 0.x releases count as minor updates.
+      #
+      # Pinned to an exact version by the SDK: no minor or patch updates.
       - dependency-name: 'react'
-        update-types: ['version-update:semver-minor']
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
       - dependency-name: 'react-dom'
-        update-types: ['version-update:semver-minor']
-      - dependency-name: '@types/react'
-        update-types: ['version-update:semver-minor']
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
       - dependency-name: 'react-native'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: 'react-native-worklets'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: 'react-native-svg'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: '@react-native-community/slider'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: '@react-native-async-storage/async-storage'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      # Pinned to a patch range (~x.y.z) by the SDK: patch updates are fine.
+      - dependency-name: '@types/react'
         update-types: ['version-update:semver-minor']
       - dependency-name: 'react-native-*'
         update-types: ['version-update:semver-minor']
