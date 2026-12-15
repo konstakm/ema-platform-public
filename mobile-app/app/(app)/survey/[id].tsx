@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../../../components/AppText';
+import { ProgressBar } from '../../../components/ProgressBar';
 import { Button, type ButtonSubmitState } from '../../../components/Button';
 import { ColorFadeText, PressableScale } from '../../../components/PressableScale';
 import { useToast } from '../../../components/SwipeToast';
@@ -66,7 +67,6 @@ export default function SurveyScreen() {
   const [submitState, setSubmitState] = useState<ButtonSubmitState>('idle');
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [focusedInputId, setFocusedInputId] = useState<string | null>(null);
-  const [trackWidth, setTrackWidth] = useState(0);
 
   const [surveyTitle, setSurveyTitle] = useState('');
   const [surveyDescription, setSurveyDescription] = useState('');
@@ -88,9 +88,6 @@ export default function SurveyScreen() {
   const sheetY = useSharedValue(reduced ? 0 : 48);
   const sheetOpacity = useSharedValue(0);
   const dragStartY = useSharedValue(0);
-  // Progress fill is full-width and slides in with translateX (composite-only), not width.
-  const progressX = useSharedValue(0);
-  const progressPrimed = useRef(false);
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((tm) => clearTimeout(tm));
@@ -310,21 +307,6 @@ export default function SurveyScreen() {
     return { done, total, ratio: total > 0 ? done / total : 0 };
   }, [visibleQuestions, answers]);
 
-  useEffect(() => {
-    if (trackWidth <= 0) return;
-    const targetX = -trackWidth * (1 - progress.ratio);
-    if (!progressPrimed.current) {
-      // First measurement: start empty, like the old width animation from 0.
-      progressX.set(-trackWidth);
-      progressPrimed.current = true;
-    }
-    if (reduced) {
-      progressX.set(targetX);
-    } else {
-      progressX.set(withTiming(targetX, { duration: 200, easing: EASE_OUT }));
-    }
-  }, [progress.ratio, progressX, reduced, trackWidth]);
-
   // 1:1 Pull-down dismiss on top frosted chrome
   const chromePan = useMemo(
     () =>
@@ -363,10 +345,6 @@ export default function SurveyScreen() {
   const sheetAnimStyle = useAnimatedStyle(() => ({
     opacity: sheetOpacity.get(),
     transform: [{ translateY: reduced ? 0 : sheetY.get() }],
-  }));
-
-  const progressFillStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: progressX.get() }],
   }));
 
   const submitSurvey = async () => {
@@ -774,19 +752,11 @@ export default function SurveyScreen() {
                   <View style={styles.chromeSpacer} />
                 </View>
 
-                <View
-                  onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-                  style={[styles.progressTrack, { backgroundColor: colors.border }]}
-                >
-                  <Animated.View
-                    style={[
-                      styles.progressFill,
-                      // Hidden until the track is measured, so a full bar never flashes.
-                      { backgroundColor: colors.sageDeep, opacity: trackWidth > 0 ? 1 : 0 },
-                      progressFillStyle,
-                    ]}
-                  />
-                </View>
+                <ProgressBar
+                  ratio={progress.ratio}
+                  trackColor={colors.border}
+                  fillColor={colors.sageDeep}
+                />
               </View>
             </GestureDetector>
 
@@ -994,20 +964,6 @@ const styles = StyleSheet.create({
   },
   chromeSpacer: {
     width: 64,
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: BRAND.radius.pill,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  progressFill: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderRadius: BRAND.radius.pill,
   },
   scroll: {
     paddingHorizontal: 18,

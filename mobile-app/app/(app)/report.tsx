@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -6,12 +6,6 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
 import { readParticipant } from '../../utils/participantStorage';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +16,7 @@ import { GradientFill } from '../../components/GradientFill';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { TabScreenHeader } from '../../components/TabScreenHeader';
+import { ProgressBar } from '../../components/ProgressBar';
 import { useToast } from '../../components/SwipeToast';
 import { TopScrollFade } from '../../components/TopScrollFade';
 import { TrajectoryChart } from '../../components/TrajectoryChart';
@@ -31,7 +26,7 @@ import { supabase } from '../../utils/supabase';
 import { BRAND, FONT } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { formatCount } from '../../utils/format';
-import { DimmedContent, EASE_OUT } from '../../constants/motion';
+import { DimmedContent } from '../../constants/motion';
 
 export default function ReportScreen() {
   const [loading, setLoading] = useState(true);
@@ -39,7 +34,6 @@ export default function ReportScreen() {
   const [sessionDate, setSessionDate] = useState<Date | null>(null);
   const [participantCode, setParticipantCode] = useState<string | null>(null);
   const [adherence, setAdherence] = useState({ entries: 0, open: 0, rate: 100 });
-  const [barWidth, setBarWidth] = useState(0);
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
   const latestLoad = useRef(0);
 
@@ -47,11 +41,7 @@ export default function ReportScreen() {
   const { t, i18n } = useTranslation();
   const { colors } = useTenantTheme();
   const { showToast } = useToast();
-  const reduced = useReducedMotion();
 
-  // Fill is full-width and slides in with translateX (composite-only), not width.
-  const adherenceX = useSharedValue(0);
-  const adherencePrimed = useRef(false);
   // Read through a ref so a new toast or translate function does not reload the report.
   const notifyFailure = useRef(() => {});
   notifyFailure.current = () => showToast(t('report.load_failed'));
@@ -102,25 +92,6 @@ export default function ReportScreen() {
   );
 
   const adherenceRatio = Math.max(0, Math.min(1, adherence.rate / 100));
-
-  useEffect(() => {
-    if (barWidth <= 0) return;
-    const targetX = -barWidth * (1 - adherenceRatio);
-    if (!adherencePrimed.current) {
-      // First measurement: start empty, like the old width animation from 0.
-      adherenceX.set(-barWidth);
-      adherencePrimed.current = true;
-    }
-    if (reduced) {
-      adherenceX.set(targetX);
-    } else {
-      adherenceX.set(withTiming(targetX, { duration: 280, easing: EASE_OUT }));
-    }
-  }, [adherenceX, adherenceRatio, barWidth, reduced]);
-
-  const adherenceFillStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: adherenceX.get() }],
-  }));
 
   const metrics = useMemo(() => buildMetrics(rawData, i18n.language), [rawData, i18n.language]);
 
@@ -197,29 +168,14 @@ export default function ReportScreen() {
                   </Text>
                 </View>
 
-                <View
-                  onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-                  style={[styles.progressTrack, { backgroundColor: colors.border }]}
-                >
-                  <Animated.View
-                    style={[
-                      styles.progressFill,
-                      {
-                        backgroundColor: colors.barStart,
-                        overflow: 'hidden',
-                        // Hidden until the track is measured, so a full bar never flashes.
-                        opacity: barWidth > 0 ? 1 : 0,
-                      },
-                      adherenceFillStyle,
-                    ]}
-                  >
-                    {/* The gradient spans only the filled part (its visible right end), as before. */}
-                    <View
-                      style={[
-                        styles.adherenceGradient,
-                        { width: barWidth * adherenceRatio },
-                      ]}
-                    >
+                <ProgressBar
+                  ratio={adherenceRatio}
+                  trackColor={colors.border}
+                  fillColor={colors.barStart}
+                  duration={280}
+                  renderFill={(trackWidth) => (
+                    // The gradient spans only the filled part (its visible right end), as before.
+                    <View style={[styles.adherenceGradient, { width: trackWidth * adherenceRatio }]}>
                       <GradientFill
                         from={colors.barStart}
                         to={colors.barEnd}
@@ -227,8 +183,8 @@ export default function ReportScreen() {
                         radius={BRAND.radius.pill}
                       />
                     </View>
-                  </Animated.View>
-                </View>
+                  )}
+                />
 
                 <Text
                   style={[
@@ -339,20 +295,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.8,
     fontFamily: FONT.display,
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: BRAND.radius.pill,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  progressFill: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderRadius: BRAND.radius.pill,
   },
   adherenceGradient: {
     position: 'absolute',
