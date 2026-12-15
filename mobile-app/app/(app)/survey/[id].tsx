@@ -26,6 +26,7 @@ import * as Haptics from '../../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../../../components/AppText';
 import { ProgressBar } from '../../../components/ProgressBar';
+import { ChoiceButton } from '../../../components/ChoiceButton';
 import { Button, type ButtonSubmitState } from '../../../components/Button';
 import { ColorFadeText, PressableScale } from '../../../components/PressableScale';
 import { useToast } from '../../../components/SwipeToast';
@@ -579,55 +580,21 @@ export default function SurveyScreen() {
               const currentAnswers = Array.isArray(answers[q.id]) ? answers[q.id] : [];
               const isSelected = isMulti ? currentAnswers.includes(opt) : answers[q.id] === opt;
               return (
-                <PressableScale
+                <ChoiceButton
                   key={idx}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  animateColors
+                  label={opt}
+                  selected={isSelected}
                   onPress={() => {
-                    Haptics.selectionAsync();
                     if (isMulti) {
-                      if (isSelected) {
-                        setAnswer(
-                          q.id,
-                          currentAnswers.filter((v: string) => v !== opt)
-                        );
-                      } else {
-                        setAnswer(q.id, [...currentAnswers, opt]);
-                      }
+                      setAnswer(
+                        q.id,
+                        isSelected ? currentAnswers.filter((v: string) => v !== opt) : [...currentAnswers, opt]
+                      );
                     } else {
                       setAnswer(q.id, opt);
                     }
                   }}
-                  contentStyle={[
-                    styles.choiceBtn,
-                    {
-                      backgroundColor: isSelected ? colors.ink : colors.surfaceMuted,
-                      borderColor: isSelected ? colors.ink : colors.borderControl,
-                    },
-                  ]}
-                >
-                  {/* Weight stays constant: a bolder selected label would change width and jump. */}
-                  <ColorFadeText
-                    style={[
-                      styles.choiceText,
-                      {
-                        color: isSelected ? colors.onPrimary : colors.ink,
-                        fontWeight: '500',
-                      },
-                    ]}
-                  >
-                    {opt}
-                  </ColorFadeText>
-                  <ColorFadeText
-                    style={[
-                      styles.choiceTick,
-                      { color: isSelected ? colors.onPrimary : 'transparent' },
-                    ]}
-                  >
-                    ✓
-                  </ColorFadeText>
-                </PressableScale>
+                />
               );
             })}
           </View>
@@ -1076,26 +1043,6 @@ const styles = StyleSheet.create({
   },
   optionsGrid: {
     gap: 8,
-  },
-  choiceBtn: {
-    minHeight: 46,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  choiceText: {
-    flex: 1,
-    fontSize: BRAND.fontSize.callout,
-    lineHeight: 20,
-  },
-  choiceTick: {
-    fontSize: BRAND.fontSize.md,
-    fontWeight: '700',
   },
   emptyText: {
     textAlign: 'center',

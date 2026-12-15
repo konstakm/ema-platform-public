@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from './AppText';
 import { Button } from './Button';
 import { DraggableSheet } from './DraggableSheet';
-import { ColorFadeText, PressableScale } from './PressableScale';
+import { PressableScale } from './PressableScale';
+import { ChoiceButton } from './ChoiceButton';
 import { useToast } from './SwipeToast';
 import { supabase } from '../utils/supabase';
 import { clearParticipantDevice } from '../utils/clearLocalData';
@@ -217,43 +218,13 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
             {withdrawalReasons.map((reason) => {
               const selected = selectedReason === reason;
               return (
-                <PressableScale
+                <ChoiceButton
                   key={reason}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  animateColors
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setSelectedReason(selected ? null : reason);
-                  }}
-                  contentStyle={[
-                    styles.choiceBtn,
-                    {
-                      backgroundColor: selected ? colors.ink : colors.surfaceMuted,
-                      borderColor: selected ? colors.ink : colors.border,
-                    },
-                  ]}
-                >
-                  <ColorFadeText
-                    style={[
-                      styles.choiceText,
-                      {
-                        color: selected ? colors.onPrimary : colors.ink,
-                        fontWeight: '500',
-                      },
-                    ]}
-                  >
-                    {reason}
-                  </ColorFadeText>
-                  <ColorFadeText
-                    style={[
-                      styles.choiceTick,
-                      { color: selected ? colors.onPrimary : 'transparent' },
-                    ]}
-                  >
-                    ✓
-                  </ColorFadeText>
-                </PressableScale>
+                  label={reason}
+                  selected={selected}
+                  idleBorderColor={colors.border}
+                  onPress={() => setSelectedReason(selected ? null : reason)}
+                />
               );
             })}
           </View>
@@ -398,26 +369,6 @@ const styles = StyleSheet.create({
   },
   optionsList: {
     gap: 8,
-  },
-  choiceBtn: {
-    minHeight: 46,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  choiceText: {
-    flex: 1,
-    fontSize: BRAND.fontSize.callout,
-    lineHeight: 20,
-  },
-  choiceTick: {
-    fontSize: BRAND.fontSize.md,
-    fontWeight: '700',
   },
   noteInput: {
     minHeight: 86,
