@@ -21,6 +21,7 @@ import { Text } from '../../components/AppText';
 import { GradientFill } from '../../components/GradientFill';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
+import { TabScreenHeader } from '../../components/TabScreenHeader';
 import { useToast } from '../../components/SwipeToast';
 import { TopScrollFade } from '../../components/TopScrollFade';
 import { TrajectoryChart } from '../../components/TrajectoryChart';
@@ -157,43 +158,13 @@ export default function ReportScreen() {
             },
           ]}
         >
-          {/* Editorial Header */}
-          <View style={styles.edHeader}>
-            <View style={styles.edHeaderLeft}>
-              <Text style={[styles.participantKicker, { color: colors.ink }]}>
-                {participantCode
-                  ? t('dashboard.participant_kicker', { code: participantCode })
-                  : t('dashboard.participant_anon')}
-              </Text>
-              <Text style={[styles.edGreeting, { color: colors.ink }]}>
-                {t('report.title')}
-              </Text>
-              <Text style={[styles.edSub, { color: colors.inkMuted }]}>
-                {t('report.subtitle')}
-              </Text>
-            </View>
-
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={t('dashboard.account')}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setLeaveSheetOpen(true);
-              }}
-              contentStyle={[
-                styles.leavePill,
-                {
-                  backgroundColor: colors.surface,
-                  shadowColor: colors.shadow,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.leavePillText, { color: colors.inkSecondary }]}>
-                {t('dashboard.leave_pill')}
-              </Text>
-            </PressableScale>
-          </View>
+          <TabScreenHeader
+            participantCode={participantCode}
+            title={t('report.title')}
+            subtitle={t('report.subtitle')}
+            style={styles.header}
+            onLeave={() => setLeaveSheetOpen(true)}
+          />
 
           {loading ? (
             <View style={styles.center}>
@@ -329,57 +300,15 @@ export default function ReportScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: {
+    marginBottom: 2,
+  },
   root: {
     flex: 1,
   },
   scroll: {
     paddingHorizontal: BRAND.space[5],
     gap: 14,
-  },
-  edHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingTop: 4,
-    marginBottom: 2,
-  },
-  edHeaderLeft: {
-    flex: 1,
-    minWidth: 0,
-  },
-  participantKicker: {
-    fontSize: BRAND.fontSize['2xs'],
-    fontWeight: '700',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    marginBottom: 6,
-    fontFamily: FONT.mono,
-  },
-  edGreeting: {
-    fontSize: BRAND.fontSize.display,
-    fontWeight: '700',
-    letterSpacing: -0.9,
-    lineHeight: 33,
-    fontFamily: FONT.display,
-  },
-  edSub: {
-    marginTop: 6,
-    fontSize: BRAND.fontSize.md,
-    lineHeight: 19,
-  },
-  leavePill: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: 14,
-    borderRadius: BRAND.radius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  leavePillText: {
-    fontSize: BRAND.fontSize.sm,
-    fontWeight: '600',
   },
   center: {
     paddingVertical: 48,

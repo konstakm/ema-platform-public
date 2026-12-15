@@ -16,12 +16,13 @@ import { useFocusEffect } from 'expo-router';
 import { Text, TextInput } from '../../components/AppText';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
+import { TabScreenHeader } from '../../components/TabScreenHeader';
 import { useToast } from '../../components/SwipeToast';
 import { TopScrollFade } from '../../components/TopScrollFade';
 import { supabase } from '../../utils/supabase';
 import { mergeMessages } from '../../utils/chatMessages';
 import { formatTime, localeFor } from '../../utils/format';
-import { BRAND, FONT } from '../../constants/brand';
+import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent, EASE_OUT } from '../../constants/motion';
 
@@ -242,41 +243,13 @@ export default function ChatScreen() {
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             ListHeaderComponent={
-              <View style={styles.edHeader}>
-                <View style={styles.edHeaderLeft}>
-                  <Text style={[styles.participantKicker, { color: colors.ink }]}>
-                    {participantCode
-                      ? t('dashboard.participant_kicker', { code: participantCode })
-                      : t('dashboard.participant_anon')}
-                  </Text>
-                  <Text style={[styles.edGreeting, { color: colors.ink }]}>
-                    {t('chat.title')}
-                  </Text>
-                  <Text style={[styles.edSub, { color: colors.inkMuted }]}>
-                    {t('chat.subtitle')}
-                  </Text>
-                </View>
-
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={t('dashboard.account')}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setLeaveSheetOpen(true);
-                  }}
-                  contentStyle={[
-                    styles.leavePill,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.leavePillText, { color: colors.inkSecondary }]}>
-                    {t('dashboard.leave_pill')}
-                  </Text>
-                </PressableScale>
-              </View>
+              <TabScreenHeader
+                participantCode={participantCode}
+                title={t('chat.title')}
+                subtitle={t('chat.subtitle')}
+                style={styles.header}
+                onLeave={() => setLeaveSheetOpen(true)}
+              />
             }
             ListEmptyComponent={
               <View
@@ -356,57 +329,15 @@ export default function ChatScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: {
+    marginBottom: 18,
+  },
   root: {
     flex: 1,
   },
   list: {
     paddingHorizontal: BRAND.space[5],
     flexGrow: 1,
-  },
-  edHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingTop: 4,
-    marginBottom: 18,
-  },
-  edHeaderLeft: {
-    flex: 1,
-    minWidth: 0,
-  },
-  participantKicker: {
-    fontSize: BRAND.fontSize['2xs'],
-    fontWeight: '700',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    marginBottom: 6,
-    fontFamily: FONT.mono,
-  },
-  edGreeting: {
-    fontSize: BRAND.fontSize.display,
-    fontWeight: '700',
-    letterSpacing: -0.9,
-    lineHeight: 33,
-    fontFamily: FONT.display,
-  },
-  edSub: {
-    marginTop: 6,
-    fontSize: BRAND.fontSize.md,
-    lineHeight: 19,
-  },
-  leavePill: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: 14,
-    borderRadius: BRAND.radius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  leavePillText: {
-    fontSize: BRAND.fontSize.sm,
-    fontWeight: '600',
   },
   emptyCard: {
     shadowOffset: { width: 0, height: 8 },
