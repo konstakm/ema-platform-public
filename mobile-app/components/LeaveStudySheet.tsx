@@ -1,18 +1,19 @@
 import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getParticipantId } from '../utils/participantStorage';
 import { useRouter } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from './AppText';
 import { Button } from './Button';
 import { DraggableSheet } from './DraggableSheet';
-import { ColorFadeText, PressableScale } from './PressableScale';
+import { PressableScale } from './PressableScale';
+import { ChoiceButton } from './ChoiceButton';
 import { useToast } from './SwipeToast';
 import { supabase } from '../utils/supabase';
 import { clearParticipantDevice } from '../utils/clearLocalData';
 import { syncOfflineQueue } from '../utils/offlineQueue';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme, type ThemePreference } from '../constants/ThemeContext';
 
 interface LeaveStudySheetProps {
@@ -47,7 +48,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
     onClose();
     // Send answers still waiting for a connection before they are deleted.
     await syncOfflineQueue().catch(() => {});
-    const pId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const pId = await getParticipantId().catch(() => null);
     await clearParticipantDevice(pId);
     showToast(toastText);
     router.replace('/login');
@@ -67,7 +68,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
     }
     // Answers given before withdrawing are sent first, so none arrive after it.
     await syncOfflineQueue().catch(() => {});
-    const pId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const pId = await getParticipantId().catch(() => null);
     const reasonParts = [selectedReason, customReason.trim()].filter(Boolean);
     const reasonText = reasonParts.length > 0 ? reasonParts.join(' — ') : null;
     let failed = false;
@@ -217,43 +218,13 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
             {withdrawalReasons.map((reason) => {
               const selected = selectedReason === reason;
               return (
-                <PressableScale
+                <ChoiceButton
                   key={reason}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  animateColors
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setSelectedReason(selected ? null : reason);
-                  }}
-                  contentStyle={[
-                    styles.choiceBtn,
-                    {
-                      backgroundColor: selected ? colors.ink : colors.surfaceMuted,
-                      borderColor: selected ? colors.ink : colors.border,
-                    },
-                  ]}
-                >
-                  <ColorFadeText
-                    style={[
-                      styles.choiceText,
-                      {
-                        color: selected ? colors.onPrimary : colors.ink,
-                        fontWeight: '500',
-                      },
-                    ]}
-                  >
-                    {reason}
-                  </ColorFadeText>
-                  <ColorFadeText
-                    style={[
-                      styles.choiceTick,
-                      { color: selected ? colors.onPrimary : 'transparent' },
-                    ]}
-                  >
-                    ✓
-                  </ColorFadeText>
-                </PressableScale>
+                  label={reason}
+                  selected={selected}
+                  idleBorderColor={colors.border}
+                  onPress={() => setSelectedReason(selected ? null : reason)}
+                />
               );
             })}
           </View>
@@ -363,7 +334,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.45,
     marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   desc: {
     fontSize: BRAND.fontSize.md,
@@ -383,7 +354,7 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
     letterSpacing: 0.7,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   optionalTag: {
     fontSize: BRAND.fontSize.xs,
@@ -394,30 +365,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.25,
     lineHeight: 22,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   optionsList: {
     gap: 8,
-  },
-  choiceBtn: {
-    minHeight: 46,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  choiceText: {
-    flex: 1,
-    fontSize: BRAND.fontSize.callout,
-    lineHeight: 20,
-  },
-  choiceTick: {
-    fontSize: BRAND.fontSize.md,
-    fontWeight: '700',
   },
   noteInput: {
     minHeight: 86,

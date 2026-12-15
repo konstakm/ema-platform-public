@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getParticipantId } from './participantStorage';
 import { supabase } from '../utils/supabase';
 import { errorCode } from './offlineQueue';
 
@@ -45,7 +45,7 @@ export async function registerWebPush() {
 
     const subscriptionJSON = subscription.toJSON();
 
-    const pId = (await AsyncStorage.getItem('participant_id')) || localStorage.getItem('participant_id');
+    const pId = await getParticipantId();
     if (!pId) {
       return;
     }

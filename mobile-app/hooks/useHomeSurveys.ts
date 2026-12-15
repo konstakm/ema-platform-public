@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readParticipant } from '../utils/participantStorage';
 import { supabase } from '../utils/supabase';
 import { getOfflineQueueCount, getQueuedScheduleIds, syncOfflineQueue } from '../utils/offlineQueue';
 import { syncLocalNotificationsAndTimezone } from './usePushNotifications';
@@ -34,8 +34,7 @@ export function useHomeSurveys() {
       const syncRes = await syncOfflineQueue();
       const syncCount = syncRes.remaining ?? (await getOfflineQueueCount());
       const queuedScheduleIds = await getQueuedScheduleIds();
-      const pId = await AsyncStorage.getItem('participant_id');
-      const pCode = await AsyncStorage.getItem('participant_code');
+      const { id: pId, code: pCode } = await readParticipant();
       if (stale()) return;
       setPendingSyncCount(syncCount);
       setParticipantCode(pCode);
@@ -64,7 +63,10 @@ export function useHomeSurveys() {
 
       const [surveysRes, responsesRes, schedulesRes] = await Promise.all([
         surveysQuery,
-        supabase.from('responses').select('survey_id, created_at').eq('participant_id', pId),
+        // Only anchor-event studies hide event check-ins that were already answered.
+        scheduleMode === 'anchor_event'
+          ? supabase.from('responses').select('survey_id').eq('participant_id', pId)
+          : Promise.resolve({ data: null, error: null }),
         supabase.from('schedules').select('*, surveys(*)').eq('participant_id', pId),
       ]);
       if (surveysRes.error || responsesRes.error || schedulesRes.error || stale()) return finish();

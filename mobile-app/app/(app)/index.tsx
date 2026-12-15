@@ -16,13 +16,14 @@ import { Text } from '../../components/AppText';
 import { GradientFill } from '../../components/GradientFill';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
+import { TabScreenHeader } from '../../components/TabScreenHeader';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { TopScrollFade } from '../../components/TopScrollFade';
-import { formatDate, formatTime } from '../../utils/format';
+import { formatDate, formatTime, formatCount } from '../../utils/format';
 import { getLocalizedField } from '../../utils/i18n';
 import { useHomeSurveys } from '../../hooks/useHomeSurveys';
 import { useHomeWebSignals } from '../../hooks/useHomeWebSignals';
-import { BRAND } from '../../constants/brand';
+import { BRAND, FONT } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent } from '../../constants/motion';
 import ReminderSetup from '../../components/ReminderSetup';
@@ -170,8 +171,7 @@ export default function HomeDashboard() {
     return t('dashboard.greeting_evening');
   }, [t]);
 
-  const fmtCount = (n: number) =>
-    new Intl.NumberFormat(i18n.language === 'fi' ? 'fi-FI' : 'en-US').format(n);
+  const fmtCount = (n: number) => formatCount(n, i18n.language);
 
   const segmentOptions = useMemo(
     () =>
@@ -328,50 +328,16 @@ export default function HomeDashboard() {
           }
           ListHeaderComponent={
             <View style={styles.headerStack}>
-              {/* Editorial Header */}
-              <View style={styles.edHeader}>
-                <View style={styles.edHeaderLeft}>
-                  <Text style={[styles.participantKicker, { color: colors.ink }]}>
-                    {participantCode
-                      ? t('dashboard.participant_kicker', { code: participantCode })
-                      : t('dashboard.participant_anon')}
-                  </Text>
-                  <Text style={[styles.edGreeting, { color: colors.ink }]}>
-                    {greetingText}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.edSub,
-                      { color: colors.inkMuted, fontVariant: ['tabular-nums'] },
-                    ]}
-                  >
-                    {t('dashboard.progress', {
-                      done: fmtCount(completedSurveys.length),
-                      open: fmtCount(pendingSurveys.length),
-                    })}
-                  </Text>
-                </View>
-
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={t('dashboard.account')}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setLeaveSheetOpen(true);
-                  }}
-                  contentStyle={[
-                    styles.leavePill,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.leavePillText, { color: colors.inkSecondary }]}>
-                    {t('dashboard.leave_pill')}
-                  </Text>
-                </PressableScale>
-              </View>
+              <TabScreenHeader
+                participantCode={participantCode}
+                title={greetingText}
+                subtitle={t('dashboard.progress', {
+                  done: fmtCount(completedSurveys.length),
+                  open: fmtCount(pendingSurveys.length),
+                })}
+                subtitleStyle={{ fontVariant: ['tabular-nums'] }}
+                onLeave={() => setLeaveSheetOpen(true)}
+              />
 
               {pendingSyncCount > 0 ? (
                 <Banner
@@ -507,50 +473,6 @@ const styles = StyleSheet.create({
     gap: 16,
     marginBottom: 4,
   },
-  edHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingTop: 4,
-  },
-  edHeaderLeft: {
-    flex: 1,
-    minWidth: 0,
-  },
-  participantKicker: {
-    fontSize: BRAND.fontSize['2xs'],
-    fontWeight: '700',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
-  },
-  edGreeting: {
-    fontSize: BRAND.fontSize.display,
-    fontWeight: '700',
-    letterSpacing: -0.9,
-    lineHeight: 33,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  edSub: {
-    marginTop: 6,
-    fontSize: BRAND.fontSize.md,
-    lineHeight: 19,
-  },
-  leavePill: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: 14,
-    borderRadius: BRAND.radius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  leavePillText: {
-    fontSize: BRAND.fontSize.sm,
-    fontWeight: '600',
-  },
   bannerCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -609,14 +531,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     opacity: 0.8,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   terracottaTitle: {
     fontSize: BRAND.fontSize.lg,
     fontWeight: '700',
     letterSpacing: -0.35,
     lineHeight: 22,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   terracottaSub: {
     fontSize: BRAND.fontSize.sm,
@@ -668,7 +590,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.28,
     lineHeight: 21,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   statusBadge: {
     overflow: 'hidden',

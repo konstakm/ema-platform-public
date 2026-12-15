@@ -19,12 +19,14 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getParticipantId } from '../../../utils/participantStorage';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../../../components/AppText';
+import { ProgressBar } from '../../../components/ProgressBar';
+import { ChoiceButton } from '../../../components/ChoiceButton';
 import { Button, type ButtonSubmitState } from '../../../components/Button';
 import { ColorFadeText, PressableScale } from '../../../components/PressableScale';
 import { useToast } from '../../../components/SwipeToast';
@@ -42,7 +44,7 @@ import {
   isBlank,
   resolvePiping,
 } from '../../../utils/surveyLogic';
-import { BRAND } from '../../../constants/brand';
+import { BRAND, FONT } from '../../../constants/brand';
 import { useTenantTheme } from '../../../constants/ThemeContext';
 import {
   DimmedContent,
@@ -66,7 +68,6 @@ export default function SurveyScreen() {
   const [submitState, setSubmitState] = useState<ButtonSubmitState>('idle');
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [focusedInputId, setFocusedInputId] = useState<string | null>(null);
-  const [trackWidth, setTrackWidth] = useState(0);
 
   const [surveyTitle, setSurveyTitle] = useState('');
   const [surveyDescription, setSurveyDescription] = useState('');
@@ -77,8 +78,9 @@ export default function SurveyScreen() {
 
   const openedAtRef = useRef<string>(new Date().toISOString());
   const firstTouchRef = useRef<Record<string, number>>({});
+  // Per question: how many times it was set, and the last 10 values.
   const editHistoryRef = useRef<
-    Record<string, ({ value: any; at: string } | { length: number; at: string })[]>
+    Record<string, { count: number; last: ({ value: any; at: string } | { length: number; at: string })[] }>
   >({});
   const initialVisibleIdsRef = useRef<Set<string>>(new Set());
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -87,9 +89,6 @@ export default function SurveyScreen() {
   const sheetY = useSharedValue(reduced ? 0 : 48);
   const sheetOpacity = useSharedValue(0);
   const dragStartY = useSharedValue(0);
-  // Progress fill is full-width and slides in with translateX (composite-only), not width.
-  const progressX = useSharedValue(0);
-  const progressPrimed = useRef(false);
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((tm) => clearTimeout(tm));
@@ -129,10 +128,6 @@ export default function SurveyScreen() {
   }, [handleCloseSurvey]);
 
   useEffect(() => {
-    setErrorMsg((prev) => (prev ? null : prev));
-  }, [answers]);
-
-  useEffect(() => {
     clearTimers();
     setErrorMsg(null);
     setSubmitState('idle');
@@ -144,6 +139,24 @@ export default function SurveyScreen() {
 
     async function fetchQuestions() {
       setLoading(true);
+
+      // Start loading the survey while the schedule status is checked.
+      const networkLoad = Promise.all([
+        supabase
+          .from('surveys')
+          .select(
+            'title, description, version, study_id, translations, trigger_type, studies(schedule_mode)'
+          )
+          .eq('id', id)
+          .single(),
+        supabase
+          .from('questions')
+          .select('*')
+          .eq('survey_id', id)
+          .order('order_index', { ascending: true }),
+      ]);
+      // Awaited below; this only keeps an early return from leaving it unhandled.
+      networkLoad.catch(() => {});
 
       if (scheduleId) {
         try {
@@ -175,27 +188,14 @@ export default function SurveyScreen() {
       let qError: any = null;
 
       try {
-        const sRes = await supabase
-          .from('surveys')
-          .select(
-            'title, description, version, study_id, translations, trigger_type, studies(schedule_mode)'
-          )
-          .eq('id', id)
-          .single();
-
-        const qRes = await supabase
-          .from('questions')
-          .select('*')
-          .eq('survey_id', id)
-          .order('order_index', { ascending: true });
-
+        const [sRes, qRes] = await networkLoad;
         // supabase-js returns network failures as `error` instead of throwing.
         if (sRes.error || qRes.error || !sRes.data || !qRes.data) {
           qError = qRes.error ?? sRes.error ?? new Error('Survey not found');
         } else {
           surveyData = sRes.data;
           qData = qRes.data;
-          await cacheSurveyData(String(id), { surveyData, questions: qData });
+          void cacheSurveyData(String(id), { surveyData, questions: qData }).catch(() => {});
         }
       } catch (e) {
         qError = e;
@@ -283,16 +283,16 @@ export default function SurveyScreen() {
     if (!firstTouchRef.current[questionId]) {
       firstTouchRef.current[questionId] = nowMs;
     }
-    const prevHistory = editHistoryRef.current[questionId] || [];
+    const history = (editHistoryRef.current[questionId] ??= { count: 0, last: [] });
+    history.count += 1;
     // Free text is logged on every keystroke. Keeping full copies would push
     // the paradata past the database's size limit, so a long answer could
     // never be saved. For text, record only its length.
     const at = new Date(nowMs).toISOString();
-    editHistoryRef.current[questionId] = [
-      ...prevHistory,
-      typeof value === 'string' ? { length: value.length, at } : { value, at },
-    ];
+    history.last.push(typeof value === 'string' ? { length: value.length, at } : { value, at });
+    if (history.last.length > 10) history.last.shift();
 
+    setErrorMsg(null);
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
   };
 
@@ -307,21 +307,6 @@ export default function SurveyScreen() {
     const done = answerable.filter((q) => !isBlank(answers[q.id])).length;
     return { done, total, ratio: total > 0 ? done / total : 0 };
   }, [visibleQuestions, answers]);
-
-  useEffect(() => {
-    if (trackWidth <= 0) return;
-    const targetX = -trackWidth * (1 - progress.ratio);
-    if (!progressPrimed.current) {
-      // First measurement: start empty, like the old width animation from 0.
-      progressX.set(-trackWidth);
-      progressPrimed.current = true;
-    }
-    if (reduced) {
-      progressX.set(targetX);
-    } else {
-      progressX.set(withTiming(targetX, { duration: 200, easing: EASE_OUT }));
-    }
-  }, [progress.ratio, progressX, reduced, trackWidth]);
 
   // 1:1 Pull-down dismiss on top frosted chrome
   const chromePan = useMemo(
@@ -363,10 +348,6 @@ export default function SurveyScreen() {
     transform: [{ translateY: reduced ? 0 : sheetY.get() }],
   }));
 
-  const progressFillStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: progressX.get() }],
-  }));
-
   const submitSurvey = async () => {
     if (submitState !== 'idle') return;
 
@@ -395,7 +376,7 @@ export default function SurveyScreen() {
       Object.keys(answers)
         .filter((qId) => visibleIds.has(qId) && answers[qId] !== undefined && answers[qId] !== null && answers[qId] !== '')
         .map((qId) => {
-          const history = editHistoryRef.current[qId] || [];
+          const history = editHistoryRef.current[qId] ?? { count: 0, last: [] };
           const firstTouch = firstTouchRef.current[qId];
           return {
             participant_id: participantId,
@@ -409,15 +390,15 @@ export default function SurveyScreen() {
               duration_ms: firstTouch ? Math.max(0, submittedMs - firstTouch) : null,
               tz_offset_minutes: tzOffsetMin,
               survey_version: surveyVersion,
-              edit_count: Math.max(0, history.length - 1),
-              edit_history: history.slice(-10),
+              edit_count: Math.max(0, history.count - 1),
+              edit_history: [...history.last],
             },
           };
         });
 
 
     let savedOffline = false;
-    const participantId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const participantId = await getParticipantId().catch(() => null);
     const job = {
       payload: buildPayload(participantId),
       scheduleId: scheduleId ? scheduleId.toString() : null,
@@ -599,55 +580,21 @@ export default function SurveyScreen() {
               const currentAnswers = Array.isArray(answers[q.id]) ? answers[q.id] : [];
               const isSelected = isMulti ? currentAnswers.includes(opt) : answers[q.id] === opt;
               return (
-                <PressableScale
+                <ChoiceButton
                   key={idx}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  animateColors
+                  label={opt}
+                  selected={isSelected}
                   onPress={() => {
-                    Haptics.selectionAsync();
                     if (isMulti) {
-                      if (isSelected) {
-                        setAnswer(
-                          q.id,
-                          currentAnswers.filter((v: string) => v !== opt)
-                        );
-                      } else {
-                        setAnswer(q.id, [...currentAnswers, opt]);
-                      }
+                      setAnswer(
+                        q.id,
+                        isSelected ? currentAnswers.filter((v: string) => v !== opt) : [...currentAnswers, opt]
+                      );
                     } else {
                       setAnswer(q.id, opt);
                     }
                   }}
-                  contentStyle={[
-                    styles.choiceBtn,
-                    {
-                      backgroundColor: isSelected ? colors.ink : colors.surfaceMuted,
-                      borderColor: isSelected ? colors.ink : colors.borderControl,
-                    },
-                  ]}
-                >
-                  {/* Weight stays constant: a bolder selected label would change width and jump. */}
-                  <ColorFadeText
-                    style={[
-                      styles.choiceText,
-                      {
-                        color: isSelected ? colors.onPrimary : colors.ink,
-                        fontWeight: '500',
-                      },
-                    ]}
-                  >
-                    {opt}
-                  </ColorFadeText>
-                  <ColorFadeText
-                    style={[
-                      styles.choiceTick,
-                      { color: isSelected ? colors.onPrimary : 'transparent' },
-                    ]}
-                  >
-                    ✓
-                  </ColorFadeText>
-                </PressableScale>
+                />
               );
             })}
           </View>
@@ -772,19 +719,11 @@ export default function SurveyScreen() {
                   <View style={styles.chromeSpacer} />
                 </View>
 
-                <View
-                  onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-                  style={[styles.progressTrack, { backgroundColor: colors.border }]}
-                >
-                  <Animated.View
-                    style={[
-                      styles.progressFill,
-                      // Hidden until the track is measured, so a full bar never flashes.
-                      { backgroundColor: colors.sageDeep, opacity: trackWidth > 0 ? 1 : 0 },
-                      progressFillStyle,
-                    ]}
-                  />
-                </View>
+                <ProgressBar
+                  ratio={progress.ratio}
+                  trackColor={colors.border}
+                  fillColor={colors.sageDeep}
+                />
               </View>
             </GestureDetector>
 
@@ -941,7 +880,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     marginTop: BRAND.space[4],
     textAlign: 'center',
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   lockedBody: {
     fontSize: BRAND.fontSize.md,
@@ -984,7 +923,7 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize.base,
     fontWeight: '700',
     letterSpacing: -0.25,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   chromeMeta: {
     fontSize: BRAND.fontSize.xs,
@@ -992,20 +931,6 @@ const styles = StyleSheet.create({
   },
   chromeSpacer: {
     width: 64,
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: BRAND.radius.pill,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  progressFill: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderRadius: BRAND.radius.pill,
   },
   scroll: {
     paddingHorizontal: 18,
@@ -1045,7 +970,7 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.7,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   optionalTag: {
     fontSize: BRAND.fontSize.xs,
@@ -1057,7 +982,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.25,
     lineHeight: 22,
     marginBottom: 2,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   noteInput: {
     minHeight: 86,
@@ -1118,26 +1043,6 @@ const styles = StyleSheet.create({
   },
   optionsGrid: {
     gap: 8,
-  },
-  choiceBtn: {
-    minHeight: 46,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  choiceText: {
-    flex: 1,
-    fontSize: BRAND.fontSize.callout,
-    lineHeight: 20,
-  },
-  choiceTick: {
-    fontSize: BRAND.fontSize.md,
-    fontWeight: '700',
   },
   emptyText: {
     textAlign: 'center',
