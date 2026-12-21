@@ -93,8 +93,8 @@ export function CreateStudyModal({
     }
     toast("This is a demo, so accounts made here can't create studies.", 'error', {
       description: site
-        ? `Sign in with the shared demo account to try it. For an account of your own, go to ${site}.`
-        : 'Sign in with the shared demo account to try it.',
+        ? `Sign out and choose "Start a demo" to try it. For an account of your own, go to ${site}.`
+        : 'Sign out and choose "Start a demo" to try it.',
       action: site
         ? { label: `Open ${site}`, onClick: () => window.open(demo.accountUrl, '_blank', 'noopener') }
         : undefined,

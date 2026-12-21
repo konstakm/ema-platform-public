@@ -174,6 +174,42 @@ Free Supabase projects pause after a week without use. The workflow
 `.github/workflows/keep-demo-awake.yml` keeps a demo running if you set the
 repository variables it describes; without them it does nothing.
 
+### Personal demo accounts
+
+A public demo can give every visitor a demo account of their own instead of a
+shared login. On the dashboard's sign-in page, "Start a demo" makes an account
+with a copy of the example study and a week of made-up answers, shows its
+sign-in details, and signs the visitor in. No email is needed. The account,
+its studies, and the participants who joined them are deleted after 7 days.
+
+Limits keep a free project healthy: at most 100 demo accounts at a time, 30
+new ones an hour, 3 a day from one network, and none once the database is over
+350 MB. A demo account can have 5 studies; a demo study 20 surveys, 60
+questions a survey, 50 participants, 5000 scheduled surveys and 500 messages.
+Only a salted hash of the visitor's network address is kept, for the daily
+limit, and it is deleted with the account.
+
+To switch it on (`scripts/setup.sh` does steps 1 and 2 with `DEMO_ACCOUNTS=1`):
+
+1. Load the example study (`WITH_EXAMPLE=1`), deploy the function and switch it on:
+
+   ```bash
+   supabase functions deploy demo-start --no-verify-jwt
+   ```
+
+   ```bash
+   supabase secrets set DEMO_ACCOUNTS=on DEMO_ALLOWED_ORIGINS=https://demo.example.org
+   ```
+
+2. Schedule the hourly cleanup:
+
+   ```sql
+   select cron.schedule('cleanup-demo-accounts', '23 * * * *', $job$ select public.cleanup_demo_accounts() $job$);
+   ```
+
+3. In the dashboard's Netlify site, set `NEXT_PUBLIC_DEMO_MODE=true`, and
+   optionally `NEXT_PUBLIC_DEMO_ACCOUNT_URL` (where people get a real account).
+
 ## Questionnaires and licences
 
 The example study uses the PHQ-8 and GAD-7, which are free to use, and a

@@ -414,3 +414,8 @@ entrypoint = "./functions/push-scheduler/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/stripe-webhook/index.ts"
+
+[functions.demo-start]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/demo-start/index.ts"
