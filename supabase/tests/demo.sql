@@ -22,6 +22,18 @@ insert into auth.users (id, is_anonymous) values ('de000000-0000-0000-0000-00000
 
 -- Without demo accounts nothing changes -------------------------------------------
 select pg_temp.check(not public.is_demo_study('10000000-0000-0000-0000-000000000001'), 'the example study is not a demo study');
+select pg_temp.check(not public.demo_accounts_enabled(), 'demo accounts are off until switched on');
+select pg_temp.as_user('de000000-0000-0000-0000-000000000001');
+set local role authenticated;
+do $$ begin
+  update public.demo_settings set enabled = true;
+  raise exception 'FAILED: a signed-in user switched demo accounts on';
+exception when insufficient_privilege then raise notice 'ok: only the operator switches demo accounts on';
+end $$;
+reset role;
+select set_config('request.jwt.claims', '{}', true);
+update public.demo_settings set enabled = true;
+select pg_temp.check(public.demo_accounts_enabled(), 'the operator can switch them on');
 
 -- A sandbox is a copy of the example study with a week of activity ----------------
 create temp table sandbox as

@@ -80,8 +80,8 @@ select cron.schedule('purge-closed-studies', '17 3 * * *', \$job\$ select public
 if [ "${DEMO_ACCOUNTS:-}" = 1 ]; then
   echo "   Personal demo accounts (deleted after 7 days)"
   run supabase functions deploy demo-start --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
-  run supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" DEMO_ACCOUNTS=on
-  sql "select cron.unschedule(jobname) from cron.job where jobname = 'cleanup-demo-accounts';
+  sql "update public.demo_settings set enabled = true;
+select cron.unschedule(jobname) from cron.job where jobname = 'cleanup-demo-accounts';
 select cron.schedule('cleanup-demo-accounts', '23 * * * *', \$job\$ select public.cleanup_demo_accounts() \$job\$);"
 fi
 

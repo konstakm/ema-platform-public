@@ -6,8 +6,8 @@
 -- study with a week of made-up answers. cleanup_demo_accounts(), run hourly by
 -- pg_cron, deletes each account with everything in it 7 days later.
 --
--- Nothing here does anything until the demo-start function is switched on
--- (DEMO_ACCOUNTS=on): without demo accounts the quota trigger returns at once.
+-- Nothing here does anything until demo accounts are switched on
+-- (demo_settings, next migration): without them the quota trigger returns at once.
 --
 -- Limits that keep a free database healthy:
 --   - at most 100 demo accounts at a time, 30 new ones an hour, and 3 a day

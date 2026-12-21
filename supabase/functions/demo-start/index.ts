@@ -8,7 +8,8 @@
 // is stored except a salted hash of their network address, kept for the
 // daily limit and deleted with the account.
 //
-// Off unless the function's secret DEMO_ACCOUNTS is "on". Optional secrets:
+// Off unless switched on in the database (update public.demo_settings set
+// enabled = true) or with the function's secret DEMO_ACCOUNTS=on. Optional secrets:
 //   DEMO_SOURCE_STUDY_ID  the study to copy (default: the example study from seed.sql)
 //   DEMO_EMAIL_DOMAIN     domain of the generated sign-in addresses (default demo.invalid)
 //   DEMO_ALLOWED_ORIGINS  comma-separated dashboard addresses that may call this (default: any)
@@ -16,7 +17,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { clientAddress, randomPassword, randomToken } from "./demo.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-const enabled = Deno.env.get("DEMO_ACCOUNTS") === "on";
+const enabledBySecret = Deno.env.get("DEMO_ACCOUNTS") === "on";
 const sourceStudy = Deno.env.get("DEMO_SOURCE_STUDY_ID") || "10000000-0000-0000-0000-000000000001";
 const emailDomain = Deno.env.get("DEMO_EMAIL_DOMAIN") || "demo.invalid";
 const allowedOrigins = (Deno.env.get("DEMO_ALLOWED_ORIGINS") ?? "")
@@ -57,6 +58,7 @@ Deno.serve(async (req) => {
   const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers });
 
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  const enabled = enabledBySecret || (await supabase.rpc("demo_accounts_enabled")).data === true;
   if (!enabled) return reply(404, { error: "Demo accounts are not available here." });
   if (req.method !== "POST") return reply(405, { error: "Use POST." });
   if (allowedOrigins.length > 0 && (!origin || !allowedOrigins.includes(origin))) {

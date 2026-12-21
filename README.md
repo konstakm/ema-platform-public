@@ -197,8 +197,14 @@ To switch it on (`scripts/setup.sh` does steps 1 and 2 with `DEMO_ACCOUNTS=1`):
    supabase functions deploy demo-start --no-verify-jwt
    ```
 
+   ```sql
+   update public.demo_settings set enabled = true;
+   ```
+
+   Optionally limit which dashboard may call it:
+
    ```bash
-   supabase secrets set DEMO_ACCOUNTS=on DEMO_ALLOWED_ORIGINS=https://demo.example.org
+   supabase secrets set DEMO_ALLOWED_ORIGINS=https://demo.example.org
    ```
 
 2. Schedule the hourly cleanup:
