@@ -2,10 +2,27 @@
 
 const LETTERS = "abcdefghijkmnopqrstuvwxyz23456789";
 
+/**
+ * A uniform random integer in [0, n), for n up to 2^31. Masks random words to
+ * the smallest covering power of two and draws again when the value is too
+ * large, so no value is likelier than another (as plain modulo would make).
+ */
+export function randomIndex(n: number): number {
+  if (!Number.isInteger(n) || n < 1 || n > 2 ** 31) throw new RangeError("n out of range");
+  let mask = 1;
+  while (mask < n) mask *= 2;
+  mask -= 1;
+  const word = new Uint32Array(1);
+  for (;;) {
+    crypto.getRandomValues(word);
+    const value = word[0] & mask;
+    if (value < n) return value;
+  }
+}
+
 /** Random lower-case letters and digits, without look-alikes (l, 0, 1). */
 export function randomToken(length: number): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (b) => LETTERS[b % LETTERS.length]).join("");
+  return Array.from({ length }, () => LETTERS[randomIndex(LETTERS.length)]).join("");
 }
 
 /**
@@ -18,12 +35,12 @@ export function randomPassword(): string {
   const digits = "23456789";
   const symbols = "-_.!";
   const all = upper + lower + digits;
-  const pick = (set: string) => set[crypto.getRandomValues(new Uint8Array(1))[0] % set.length];
+  const pick = (set: string) => set[randomIndex(set.length)];
   const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
   while (chars.length < 20) chars.push(pick(all));
   // Shuffle so the guaranteed characters are not always first.
   for (let i = chars.length - 1; i > 0; i--) {
-    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    const j = randomIndex(i + 1);
     [chars[i], chars[j]] = [chars[j], chars[i]];
   }
   return chars.join("");
