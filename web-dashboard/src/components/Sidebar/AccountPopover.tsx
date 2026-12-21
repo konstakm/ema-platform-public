@@ -7,6 +7,7 @@ import { supabase } from '@/utils/supabase';
 import { signOutOnThisDevice } from '@/utils/session';
 import { PopoverRoot, PopoverTrigger, PopoverContent } from '@/components/UI/Popover';
 import { Tooltip } from '@/components/UI/Tooltip';
+import { demo } from '@/config/demo';
 import styles from './Sidebar.module.css';
 
 export function AccountPopover({ userEmail }: { userEmail: string | null }) {
@@ -14,12 +15,23 @@ export function AccountPopover({ userEmail }: { userEmail: string | null }) {
   const [open, setOpen] = useState(false);
   // The Plan and billing link shows only on installations with billing on.
   const [billingOn, setBillingOn] = useState(false);
+  // On a public demo, when this demo account and its studies will be deleted.
+  const [demoEnds, setDemoEnds] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     supabase.rpc('billing_status').then(({ data }) => {
       if (!cancelled) setBillingOn(Boolean((data as { enabled?: boolean } | null)?.enabled));
     });
+    if (demo.enabled) {
+      supabase
+        .from('demo_accounts')
+        .select('expires_at')
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!cancelled && data?.expires_at) setDemoEnds(data.expires_at as string);
+        });
+    }
     return () => {
       cancelled = true;
     };
@@ -46,7 +58,11 @@ export function AccountPopover({ userEmail }: { userEmail: string | null }) {
                         <User size={16} />
                       </span>
                       <div className={styles.accountMeta}>
-                        <div className={styles.accountStatus}>Signed in</div>
+                        <div className={styles.accountStatus}>
+                          {demoEnds
+                            ? `Demo account, deleted on ${new Date(demoEnds).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
+                            : 'Signed in'}
+                        </div>
                         <div className={styles.accountEmailTitle}>
                           {userEmail || 'Researcher Session'}
                         </div>

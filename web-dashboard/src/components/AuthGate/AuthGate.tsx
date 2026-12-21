@@ -18,6 +18,8 @@ import {
   writeLastActivity,
 } from '@/utils/session';
 import { SetNewPassword } from './SetNewPassword';
+import { DemoStart } from './DemoStart';
+import { demo } from '@/config/demo';
 
 // A password reset link opens the dashboard with type=recovery in the URL.
 // Read it now: the Supabase client removes it from the URL once it has the session.
@@ -56,7 +58,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  // A public demo opens on "Start a demo" and has no self-service sign-up.
+  const [mode, setMode] = useState<'signin' | 'signup' | 'demo'>(demo.enabled ? 'demo' : 'signin');
   const [notice, setNotice] = useState(takeIdleNotice);
 
   const resolveStage = (session: Session | null) => {
@@ -135,6 +138,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (mode === 'demo') return;
     if (!email.trim() || !password) {
       setError('Please enter both your institutional email and password.');
       return;
@@ -332,7 +336,11 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
                     Researcher Portal
                   </div>
                   <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                    {mode === 'signin' ? 'Sign in with your institutional account' : 'Register a researcher account'}
+                    {mode === 'demo'
+                      ? 'Try it with a demo account of your own'
+                      : mode === 'signin'
+                        ? 'Sign in with your institutional account'
+                        : 'Register a researcher account'}
                   </div>
                 </div>
               </div>
@@ -345,10 +353,17 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
                   setError('');
                   setNotice('');
                 }}
-                options={[
-                  { value: 'signin', label: 'Sign In' },
-                  { value: 'signup', label: 'Create Account' },
-                ]}
+                options={
+                  demo.enabled
+                    ? [
+                        { value: 'demo', label: 'Start a demo' },
+                        { value: 'signin', label: 'Sign In' },
+                      ]
+                    : [
+                        { value: 'signin', label: 'Sign In' },
+                        { value: 'signup', label: 'Create Account' },
+                      ]
+                }
               />
             </div>
 
@@ -368,109 +383,115 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
               </div>
             )}
 
-            <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
-              <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
-                Institutional Email
-              </span>
-              <input
-                type="email"
-                placeholder="researcher@university.edu"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setError('');
-                }}
-                className="ema-input"
-                autoComplete="email"
-                autoFocus
-              />
-            </label>
+            {mode === 'demo' ? (
+              <DemoStart />
+            ) : (
+              <>
+                <label style={{ display: 'block', marginBottom: 'var(--space-4)' }}>
+                  <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                    Institutional Email
+                  </span>
+                  <input
+                    type="email"
+                    placeholder="researcher@university.edu"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setError('');
+                    }}
+                    className="ema-input"
+                    autoComplete="email"
+                    autoFocus
+                  />
+                </label>
 
-            <label style={{ display: 'block', marginBottom: 'var(--space-3)' }}>
-              <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
-                Password
-              </span>
-              <div style={{ position: 'relative' }}>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder={mode === 'signup' ? `Minimum ${PASSWORD_MIN_LENGTH} characters` : 'Enter password'}
-                  minLength={mode === 'signup' ? PASSWORD_MIN_LENGTH : undefined}
-                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setError('');
-                  }}
-                  className="ema-input"
-                  style={{ paddingRight: 'var(--space-12)' }}
-                />
+                <label style={{ display: 'block', marginBottom: 'var(--space-3)' }}>
+                  <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                    Password
+                  </span>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={mode === 'signup' ? `Minimum ${PASSWORD_MIN_LENGTH} characters` : 'Enter password'}
+                      minLength={mode === 'signup' ? PASSWORD_MIN_LENGTH : undefined}
+                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setError('');
+                      }}
+                      className="ema-input"
+                      style={{ paddingRight: 'var(--space-12)' }}
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword((v) => !v)}
+                      style={{
+                        position: 'absolute',
+                        right: '0.75rem',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--foreground-muted)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        padding: 'var(--space-1)',
+                      }}
+                    >
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </label>
+
+                {mode === 'signin' && (
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={loading}
+                    style={{
+                      alignSelf: 'flex-start',
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      marginBottom: 'var(--space-2)',
+                      color: 'var(--primary)',
+                      fontSize: 'var(--text-sm)',
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+
+                {error && (
+                  <p
+                    role="alert"
+                    className="fade-in"
+                    style={{
+                      color: 'var(--danger)',
+                      fontSize: 'var(--text-sm)',
+                      margin: 'var(--space-1) 0 var(--space-3)',
+                      fontWeight: 500,
+                    }}
+                  >
+                    {error}
+                  </p>
+                )}
+
                 <button
-                  type="button"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  onClick={() => setShowPassword((v) => !v)}
-                  style={{
-                    position: 'absolute',
-                    right: '0.75rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--foreground-muted)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    padding: 'var(--space-1)',
-                  }}
+                  type="submit"
+                  disabled={loading}
+                  className="btn btn-primary"
+                  style={{ width: '100%', padding: 'var(--space-3) var(--space-5)', marginTop: 'var(--space-3)', fontSize: 'var(--text-md)' }}
                 >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  <span>{loading ? 'Authenticating...' : mode === 'signin' ? 'Sign In' : 'Create Account'}</span>
+                  {!loading && <ArrowRight size={16} />}
                 </button>
-              </div>
-            </label>
-
-            {mode === 'signin' && (
-              <button
-                type="button"
-                onClick={handleForgotPassword}
-                disabled={loading}
-                style={{
-                  alignSelf: 'flex-start',
-                  background: 'transparent',
-                  border: 'none',
-                  padding: 0,
-                  marginBottom: 'var(--space-2)',
-                  color: 'var(--primary)',
-                  fontSize: 'var(--text-sm)',
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                }}
-              >
-                Forgot password?
-              </button>
+              </>
             )}
-
-            {error && (
-              <p
-                role="alert"
-                className="fade-in"
-                style={{
-                  color: 'var(--danger)',
-                  fontSize: 'var(--text-sm)',
-                  margin: 'var(--space-1) 0 var(--space-3)',
-                  fontWeight: 500,
-                }}
-              >
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn btn-primary"
-              style={{ width: '100%', padding: 'var(--space-3) var(--space-5)', marginTop: 'var(--space-3)', fontSize: 'var(--text-md)' }}
-            >
-              <span>{loading ? 'Authenticating...' : mode === 'signin' ? 'Sign In' : 'Create Account'}</span>
-              {!loading && <ArrowRight size={16} />}
-            </button>
           </form>
         </div>
       </div>

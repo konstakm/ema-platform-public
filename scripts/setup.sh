@@ -11,6 +11,7 @@
 #   VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY   an existing web push key pair (else one is generated)
 #   PUSH_SCHEDULER_SECRET  the private secret the cron job calls the scheduler with (else generated)
 #   WITH_EXAMPLE=1            also load the example study
+#   DEMO_ACCOUNTS=1           a public demo: visitors start personal demo accounts (needs WITH_EXAMPLE=1)
 #   DRY_RUN=1                 print the commands instead of running them
 #
 # Before running: Authentication → enable anonymous sign-ins; Database →
@@ -76,6 +77,13 @@ select cron.schedule('invoke-push-scheduler', '*/5 * * * *', \$job\$
     body := '{}'::jsonb)
 \$job\$);
 select cron.schedule('purge-closed-studies', '17 3 * * *', \$job\$ select public.purge_closed_studies() \$job\$);"
+if [ "${DEMO_ACCOUNTS:-}" = 1 ]; then
+  echo "   Personal demo accounts (deleted after 7 days)"
+  run supabase functions deploy demo-start --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
+  sql "update public.demo_settings set enabled = true;
+select cron.unschedule(jobname) from cron.job where jobname = 'cleanup-demo-accounts';
+select cron.schedule('cleanup-demo-accounts', '23 * * * *', \$job\$ select public.cleanup_demo_accounts() \$job\$);"
+fi
 
 echo "6/6 Done. Set these in your two Netlify sites (Site configuration → Environment variables):"
 cat <<OUT
@@ -89,7 +97,8 @@ cat <<OUT
     NEXT_PUBLIC_SUPABASE_URL=https://${SUPABASE_PROJECT_REF}.supabase.co
     NEXT_PUBLIC_SUPABASE_ANON_KEY=${SUPABASE_PUBLISHABLE_KEY}
     NEXT_PUBLIC_STUDY_TIMEZONE=Europe/Helsinki
-
+${DEMO_ACCOUNTS:+    NEXT_PUBLIC_DEMO_MODE=true
+}
 Then: Authentication → URL Configuration → add the dashboard's address; create
 your account on the dashboard and allow it to create studies:
 
