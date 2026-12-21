@@ -9,6 +9,7 @@ import { logAudit } from '@/utils/audit';
 import type { StudySummary, ScheduleMode } from '@/types/ema';
 import styles from '@/app/protocols/page.module.css';
 import { StableLabel } from '@/components/UI/Button';
+import { demo } from '@/config/demo';
 
 function localToDbTime(local: string) {
   const clean = local.trim();
@@ -82,6 +83,24 @@ export function CreateStudyModal({
       if (!clinicCode.trim()) setClinicCode(t.suggestedCode);
     }
   };
+  /** On a demo, an account the visitor made themselves cannot create studies: say why and where to go. */
+  const showDemoRefusal = () => {
+    let site = '';
+    try {
+      site = demo.accountUrl ? new URL(demo.accountUrl).host : '';
+    } catch {
+      site = '';
+    }
+    toast("This is a demo, so accounts made here can't create studies.", 'error', {
+      description: site
+        ? `Sign in with the shared demo account to try it. For an account of your own, go to ${site}.`
+        : 'Sign in with the shared demo account to try it.',
+      action: site
+        ? { label: `Open ${site}`, onClick: () => window.open(demo.accountUrl, '_blank', 'noopener') }
+        : undefined,
+      duration: 15000,
+    });
+  };
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = studyName.trim();
@@ -106,7 +125,12 @@ export function CreateStudyModal({
       });
       const created = Array.isArray(data) ? data[0] : null;
       if (error) {
-        toast(`Failed to create study: ${error.message}`, 'error');
+        // create_study() refuses accounts that are not on the researcher list with this text.
+        if (demo.enabled && error.message.includes('cannot create studies')) {
+          showDemoRefusal();
+        } else {
+          toast(`Failed to create study: ${error.message}`, 'error');
+        }
         return;
       }
       if (!created) return;
