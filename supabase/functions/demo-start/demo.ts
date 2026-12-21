@@ -46,9 +46,13 @@ export function randomPassword(): string {
   return chars.join("");
 }
 
-/** The visitor's address as the platform's proxy reports it, or null. */
+/**
+ * The visitor's address as the platform's proxy reports it, or null. Prefers
+ * the headers the proxy sets itself (Cloudflare's cf-connecting-ip, then
+ * x-real-ip): a visitor can send their own X-Forwarded-For, so from that one
+ * only the last entry, added by the proxy, is used.
+ */
 export function clientAddress(headers: Headers): string | null {
-  const forwarded = headers.get("x-forwarded-for");
-  const first = forwarded?.split(",")[0]?.trim();
-  return first || headers.get("x-real-ip") || headers.get("cf-connecting-ip") || null;
+  const forwarded = headers.get("x-forwarded-for")?.split(",").map((a) => a.trim()).filter(Boolean);
+  return headers.get("cf-connecting-ip")?.trim() || headers.get("x-real-ip")?.trim() || forwarded?.at(-1) || null;
 }

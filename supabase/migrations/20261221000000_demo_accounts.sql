@@ -376,6 +376,9 @@ $$;
 
 revoke all on table public.demo_accounts from anon;
 revoke insert, update, delete, truncate on table public.demo_accounts from authenticated;
+-- Granted explicitly: newer Supabase projects no longer grant new tables to
+-- signed-in users by default. The policy above limits it to their own row.
+grant select on table public.demo_accounts to authenticated;
 revoke all on function public.is_demo_study(uuid) from public, anon, authenticated;
 revoke all on function public.demo_refusal(text) from public, anon, authenticated;
 revoke all on function public.enforce_demo_quota() from public, anon, authenticated;

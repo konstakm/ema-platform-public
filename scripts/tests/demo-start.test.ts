@@ -18,9 +18,13 @@ test('demo passwords meet a strict password rule', () => {
   assert.notEqual(randomPassword(), randomPassword());
 });
 
-test("the visitor's address is the first one the proxy reports", () => {
-  assert.equal(clientAddress(new Headers({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1' })), '203.0.113.7');
-  assert.equal(clientAddress(new Headers({ 'x-real-ip': '198.51.100.2' })), '198.51.100.2');
+test("the visitor's address comes from the proxy, not from headers the visitor can set", () => {
+  assert.equal(
+    clientAddress(new Headers({ 'cf-connecting-ip': '203.0.113.7', 'x-real-ip': '198.51.100.2', 'x-forwarded-for': '192.0.2.99, 203.0.113.7' })),
+    '203.0.113.7',
+  );
+  assert.equal(clientAddress(new Headers({ 'x-real-ip': '198.51.100.2', 'x-forwarded-for': '192.0.2.99' })), '198.51.100.2');
+  assert.equal(clientAddress(new Headers({ 'x-forwarded-for': '192.0.2.99, 203.0.113.7' })), '203.0.113.7');
   assert.equal(clientAddress(new Headers()), null);
 });
 

@@ -63,6 +63,11 @@ exception when raise_exception then
   raise notice 'ok: one sandbox per account';
 end $$;
 
+select pg_temp.check(has_table_privilege('authenticated', 'public.demo_accounts', 'select')
+  and not has_table_privilege('authenticated', 'public.demo_accounts', 'update')
+  and not has_table_privilege('anon', 'public.demo_accounts', 'select'),
+  'signed-in users may read demo_accounts (own row, by policy) but not change it');
+
 -- The demo account sees only its own study ---------------------------------------
 select pg_temp.as_user('de000000-0000-0000-0000-000000000001');
 set local role authenticated;
