@@ -6,12 +6,17 @@ import { LAST_SYNCED_TZ_KEY, PARTICIPANT_CODE_KEY, PARTICIPANT_ID_KEY } from './
 
 /** Set by the consent screen, read and removed by the participant code screen. */
 export const PENDING_CODE_KEY = 'ema_pending_participant_code';
+/**
+ * Which sign-in joined which study code on the consent screen, so trying again
+ * reuses that sign-in (and the participant it already has) for the same code only.
+ */
+export const REGISTRATION_KEY = 'ema_registration';
 
 // Everything this app keeps on the device about the participant and their
 // answers. Theme and language are device settings and reset separately.
 // Older versions also stored the study's theme and a crisis message cooldown
 // per study: removed here too, so updated devices keep no trace of them.
-const EXACT_KEYS = [PARTICIPANT_CODE_KEY, PARTICIPANT_ID_KEY, LAST_SYNCED_TZ_KEY, PENDING_CODE_KEY, 'ema_dynamic_theme'];
+const EXACT_KEYS = [PARTICIPANT_CODE_KEY, PARTICIPANT_ID_KEY, LAST_SYNCED_TZ_KEY, PENDING_CODE_KEY, REGISTRATION_KEY, 'ema_dynamic_theme'];
 const KEY_PREFIXES = ['ema_offline_queue', 'ema_survey_cache_', 'ema_crisis_cooldown_'];
 
 /**

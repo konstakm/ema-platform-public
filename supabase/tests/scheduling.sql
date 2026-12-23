@@ -144,4 +144,21 @@ begin
   perform pg_temp.check(v_bad = 0, 'a prompt keeps its distance from the next one on that day');
 end $$;
 
+-- Archiving can be undone, so it keeps the schedule; withdrawing cancels it.
+do $$
+declare
+  v_before bigint := (select count(*) from public.schedules
+                      where participant_id = '92000000-0000-0000-0000-000000000001' and status = 'pending');
+begin
+  perform pg_temp.check(v_before > 0, 'the test participant has pending sends');
+  update public.participants set status = 'archived' where id = '92000000-0000-0000-0000-000000000001';
+  perform pg_temp.check((select count(*) from public.schedules
+                         where participant_id = '92000000-0000-0000-0000-000000000001' and status = 'pending') = v_before,
+    'archiving keeps pending sends');
+  update public.participants set status = 'withdrawn' where id = '92000000-0000-0000-0000-000000000001';
+  perform pg_temp.check(not exists (select 1 from public.schedules
+                         where participant_id = '92000000-0000-0000-0000-000000000001' and status = 'pending'),
+    'withdrawing cancels every pending send');
+end $$;
+
 rollback;

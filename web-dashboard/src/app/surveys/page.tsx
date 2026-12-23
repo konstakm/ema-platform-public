@@ -203,13 +203,11 @@ export default function SurveysPage() {
         </div>
       ) : surveys.length === 0 ? (
         <div className="bento-card" style={{ textAlign: 'center', padding: '4rem var(--space-8)' }}>
-          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>No Surveys Configured</h3>
-          <p style={{ color: 'var(--foreground-muted)', marginBottom: 'var(--space-7)' }}>
+          {/* No button here: "New survey" above and the study steps already start one. */}
+          <h3 style={{ marginTop: 0, marginBottom: 'var(--space-2)' }}>No surveys yet</h3>
+          <p style={{ color: 'var(--foreground-muted)', margin: 0 }}>
             Build a slider, multiple-choice, or open-text instrument or import one from JSON.
           </p>
-          <Link href="/surveys/create" className="btn btn-primary">
-            Create First Survey
-          </Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="bento-card" style={{ textAlign: 'center', padding: '3rem var(--space-6)', color: 'var(--foreground-muted)' }}>
@@ -254,7 +252,7 @@ export default function SurveysPage() {
                     {respCount > 0 && (
                       <Tooltip label="This survey has collected data. Editing it publishes a new version so existing data stays intact.">
                         <span className={`${styles.metaItem} tabular-nums`}>
-                          {(respCount === 1 ? `${respCount} answer` : `${respCount} answers`)}{' '}· versioned
+                          {(respCount === 1 ? `${respCount} question answer` : `${respCount} question answers`)}{' '}· versioned
                         </span>
                       </Tooltip>
                     )}

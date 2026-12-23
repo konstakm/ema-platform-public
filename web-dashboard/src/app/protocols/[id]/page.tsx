@@ -30,6 +30,9 @@ export default function ProtocolBuilder() {
   const [rules, setRules] = useState<ScheduleRule[]>([]);
   const [surveys, setSurveys] = useState<SurveyRow[]>([]);
   const [loading, setLoading] = useState(true);
+  // The study does not exist or is not this researcher's, or loading failed:
+  // the page must not offer to add surveys to whichever study was selected before.
+  const [studyMissing, setStudyMissing] = useState<'not_found' | 'error' | null>(null);
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab');
   const [sectionTab, setSectionTab] = useState<'timeline' | 'texts' | 'team' | 'status'>(
@@ -42,8 +45,8 @@ export default function ProtocolBuilder() {
     async function loadData() {
       if (!id) return;
 
-      const [{ data: study }, { data: surveysData }, { data: rulesData }] = await Promise.all([
-        supabase.from('studies').select('*').eq('id', id).single(),
+      const [{ data: study, error: studyError }, { data: surveysData }, { data: rulesData }] = await Promise.all([
+        supabase.from('studies').select('*').eq('id', id).maybeSingle(),
         supabase.from('surveys').select('*').eq('study_id', id).eq('is_active', true).order('created_at'),
         supabase
           .from('study_protocols')
@@ -51,6 +54,7 @@ export default function ProtocolBuilder() {
           .eq('study_id', id)
           .order('offset_days', { ascending: true }),
       ]);
+      setStudyMissing(study ? null : studyError ? 'error' : 'not_found');
       if (study) {
         const mode = (study.schedule_mode as ScheduleMode) || 'enrollment';
         setProtocolName(study.name);
@@ -94,6 +98,23 @@ export default function ProtocolBuilder() {
     return (
       <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
         Loading study configuration...
+      </div>
+    );
+  }
+
+  if (studyMissing) {
+    return (
+      <div className="bento-card" role="alert" style={{ padding: 'var(--space-12)', textAlign: 'center', display: 'grid', gap: 'var(--space-4)', justifyItems: 'center' }}>
+        <strong>{studyMissing === 'error' ? 'Could not load this study' : 'Study not found'}</strong>
+        <span style={{ color: 'var(--foreground-muted)' }}>
+          {studyMissing === 'error'
+            ? 'Check your connection and reload the page.'
+            : 'It may have been deleted, or you are not on its team.'}
+        </span>
+        <Link href="/protocols" className="btn">
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span>All studies</span>
+        </Link>
       </div>
     );
   }

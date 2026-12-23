@@ -11,7 +11,7 @@ import { StudyPathView } from '@/components/Scheduling/StudyPath';
 import { useStudyPath } from '@/components/Scheduling/useStudyPath';
 import { useUnreadMessages } from '@/components/Messaging/useUnreadMessages';
 import { buildWeek } from '@/utils/weekTrajectory';
-import { computeAdherence } from '@/utils/adherence';
+import { computeAdherence, summarizeSchedules } from '@/utils/adherence';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { usePageHelp } from '@/components/UI/PageHelpContext';
@@ -23,7 +23,7 @@ import { QuickActions } from '@/components/Overview/QuickActions';
 import { ResponseChart } from '@/components/Overview/ResponseChart';
 
 export default function Home() {
-  const { activeStudy, loading: studyLoading } = useStudy();
+  const { activeStudy, loading: studyLoading, error: studyError, retry: retryStudies } = useStudy();
   const { toast } = useFeedback();
   const { setLaunchpad } = usePageHelp();
   const { loading, error: attentionError, participants, surveys, responses, schedules, protocolCount, hasConsentTexts, referenceNow } =
@@ -63,19 +63,18 @@ export default function Home() {
     [responses]
   );
 
-  // Clear adherence stats for radial gauge + 3-way breakdown
+  const weekTotal = useMemo(() => trajectory.reduce((sum, d) => sum + d.count, 0), [trajectory]);
+
+  // Answer rate over sends that are due, the same rule as the participants page.
+  // Sends still ahead are left out, so they cannot pull the rate down.
   const adherenceStats = useMemo(() => {
-    const activeSchedules = schedules.filter((s) => s.status !== 'cancelled');
-    const completed = activeSchedules.filter((s) => s.status === 'completed').length;
-    const pending = activeSchedules.filter((s) => s.status === 'pending' || s.status === 'sent').length;
-    const missed = activeSchedules.filter((s) => s.status === 'missed').length;
-    const total = activeSchedules.length;
-    const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const { due: total, completed, missed, waiting: pending, rate: dueRate } = summarizeSchedules(schedules, referenceNow);
+    const rate = dueRate ?? 0;
     const completedPct = total > 0 ? (completed / total) * 100 : 0;
     const pendingPct = total > 0 ? (pending / total) * 100 : 0;
     const missedPct = total > 0 ? (missed / total) * 100 : 0;
     return { completed, pending, missed, total, rate, completedPct, pendingPct, missedPct };
-  }, [schedules]);
+  }, [schedules, referenceNow]);
 
   const totalQuestions = useMemo(
     () => surveys.reduce((acc, s) => acc + (s.questions?.[0]?.count || 0), 0),
@@ -145,6 +144,23 @@ export default function Home() {
     return <BentoOverviewSkeleton />;
   }
 
+  // The studies could not be loaded: this is not a first visit, so do not offer to create one.
+  if (!activeStudy && studyError) {
+    return (
+      <div className={`bento-card ${styles.welcomeCard}`} role="alert">
+        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Could not load your studies</h1>
+        <p className="prose" style={{ color: 'var(--foreground-muted)', margin: 0, lineHeight: 1.6 }}>
+          Check your connection and try again. Your studies and their data are safe.
+        </p>
+        <div>
+          <button type="button" className="btn btn-primary" onClick={retryStudies}>
+            <span>Try again</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!activeStudy) {
     return (
       <div className={`bento-card ${styles.welcomeCard}`}>
@@ -211,7 +227,13 @@ export default function Home() {
         <section className={styles.allClearStrip} aria-label="Needs Attention Today">
           <CheckCircle2 size={16} aria-hidden="true" />
           <span>Nothing needs your attention today</span>
-          <span className={styles.allClearHint}>Everyone is answering</span>
+          <span className={styles.allClearHint}>
+            {surveys.length === 0
+              ? 'No surveys yet'
+              : participants.some((p) => !p.is_test && p.status === 'active')
+                ? 'Everyone is answering'
+                : 'No active participants yet'}
+          </span>
         </section>
       )}
 
@@ -306,7 +328,7 @@ export default function Home() {
           <div className={styles.heroHeader}>
             <div>
               <h2 className={styles.heroTitle}>
-                <span className="tabular-nums"><NumberFlow value={responses.length} /></span>{' '}{responses.length === 1 ? "answer" : "answers"}
+                <span className="tabular-nums"><NumberFlow value={weekTotal} /></span>{' '}{weekTotal === 1 ? "submission" : "submissions"}
               </h2>
               <p className={styles.heroSubtitle}>This week, Monday to Sunday</p>
             </div>

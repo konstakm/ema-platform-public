@@ -57,7 +57,7 @@ select pg_temp.check(not exists (
       'schedule_pre_intervention', 'schedule_post_intervention', 'schedule_from_enrollment',
       'create_study', 'study_team', 'add_study_member', 'log_audit_event',
       'erase_participant', 'close_study', 'reopen_study', 'publish_survey_revision',
-      'is_allowed_push_subscription', 'is_allowed_push_token', 'participant_study_is_closed',
+      'is_allowed_push_subscription', 'is_allowed_push_token', 'participant_study_is_closed', 'participant_has_withdrawn',
       'billing_status'])
 ), 'signed-in users can run only the functions the apps call');
 
@@ -267,7 +267,14 @@ end $$;
 -- A participant can withdraw but not come back (this block is undone at its end)
 do $$ begin
   begin
+    if not exists (select 1 from public.schedules where status = 'pending') then
+      raise exception 'FAILED: the participant had no pending sends to cancel';
+    end if;
     update public.participants set status = 'withdrawn', withdrawal_reason = 'moved', withdrawn_at = '2000-01-01';
+    if exists (select 1 from public.schedules where status = 'pending')
+       or not exists (select 1 from public.schedules where status = 'cancelled') then
+      raise exception 'FAILED: withdrawing left pending sends';
+    end if;
     if (select withdrawn_at from public.participants) < now() - interval '1 minute' then
       raise exception 'FAILED: the withdrawal time came from the client';
     end if;
@@ -282,6 +289,7 @@ do $$ begin
     if sqlerrm <> 'undo' then raise; end if;
   end;
   raise notice 'ok: a participant withdraws with the server''s time and cannot undo it';
+  raise notice 'ok: withdrawing cancels the participant''s pending sends';
 end $$;
 select pg_temp.check((select status from public.participants) = 'active', 'and the check above left the participant active');
 do $$ begin

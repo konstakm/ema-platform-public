@@ -2,11 +2,13 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
+import { useSyncParticipantLanguage } from '../../hooks/useSyncParticipantLanguage';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DarkLiquidGlassDock } from '../../components/DarkLiquidGlassDock';
 
 export default function AppLayout() {
   usePushNotifications();
+  useSyncParticipantLanguage();
   const { t } = useTranslation();
   const { colors } = useTenantTheme();
 
