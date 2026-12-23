@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ChevronLeft, MessageSquare, Send } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatShortDateTime } from '@/utils/format';
@@ -40,6 +40,9 @@ function useLiveRefresh(channelName: string | null, refresh: (isStale: () => boo
   }, [channelName, refresh]);
 }
 
+/** The same limit as the participant app and the database. */
+const MAX_MESSAGE_LENGTH = 2000;
+
 export default function ChatDashboard() {
   const { activeStudy } = useStudy();
   const studyId = activeStudy?.id ?? null;
@@ -52,11 +55,14 @@ export default function ChatDashboard() {
   const [thread, setThread] = useState<{ participantId: string; messages: ChatMessage[] } | null>(null);
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
-  const [sendFailed, setSendFailed] = useState(false);
+  // Why the last send failed, shown with the retry; null when it did not.
+  const [sendFailed, setSendFailed] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
 
   const activeId = activeParticipant?.id ?? null;
+  // A participant who withdrew: the database refuses messages both ways.
+  const activeClosed = activeParticipant?.status === 'withdrawn';
   const messages = useMemo(
     () => (thread && thread.participantId === activeId ? thread.messages : []),
     [thread, activeId]
@@ -68,7 +74,7 @@ export default function ChatDashboard() {
     if (participant?.id === activeId) return;
     setActiveParticipant(participant);
     setInputText('');
-    setSendFailed(false);
+    setSendFailed(null);
   };
 
   useEffect(() => {
@@ -78,7 +84,7 @@ export default function ChatDashboard() {
       setParticipants([]);
       setRecent([]);
       setInputText('');
-      setSendFailed(false);
+      setSendFailed(null);
       if (!studyId) return;
       const { data, error } = await supabase
         .from('participants')
@@ -159,7 +165,7 @@ export default function ChatDashboard() {
     const text = inputText.trim();
     if (!text || !activeId || sending) return;
     setSending(true);
-    setSendFailed(false);
+    setSendFailed(null);
     const { data, error } = await supabase
       .from('chat_messages')
       .insert([{ participant_id: activeId, sender_type: 'researcher', text }])
@@ -168,7 +174,13 @@ export default function ChatDashboard() {
     setSending(false);
     if (error || !data) {
       // The draft stays in the field so nothing has to be retyped.
-      setSendFailed(true);
+      setSendFailed(
+        error?.code === '23514'
+          ? `Messages can be at most ${MAX_MESSAGE_LENGTH} characters.`
+          : error?.code === 'P0001'
+            ? error.message
+            : 'Message not sent. Your text is still here.'
+      );
       return;
     }
     setInputText('');
@@ -204,8 +216,36 @@ export default function ChatDashboard() {
               </div>
             </li>
           ))}
-          {listReady && conversations.map(({ participant, preview, lastAt, unread }) => {
+          {listReady && conversations.map(({ participant, preview, lastAt, unread }, index) => {
             const isActive = activeId === participant.id;
+            // summarizeConversations puts participants with no messages last.
+            if (!lastAt) {
+              return (
+                <Fragment key={participant.id}>
+                  {(index === 0 || conversations[index - 1].lastAt) && (
+                    <li className={styles.sectionLabel} aria-hidden="true">
+                      No messages yet
+                    </li>
+                  )}
+                  <li>
+                    <button
+                      type="button"
+                      className={`${styles.participantItem} ${styles.participantQuiet} ${isActive ? styles.participantActive : ''}`}
+                      aria-current={isActive ? 'true' : undefined}
+                      onClick={() => openConversation(participant)}
+                    >
+                      <span className={styles.itemTop}>
+                        <span className={styles.code}>{participant.access_code}</span>
+                        <span className="sr-only">, no messages yet</span>
+                        {participant.status && participant.status !== 'active' && (
+                          <span className={`${styles.statusText} ${styles.itemTime}`}>{participant.status}</span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                </Fragment>
+              );
+            }
             return (
               <li key={participant.id}>
                 <button
@@ -255,7 +295,9 @@ export default function ChatDashboard() {
 
             <div ref={logRef} className={styles.messagesScroll} role="log" aria-label="Conversation">
               {threadLoaded && messages.length === 0 && (
-                <p className={styles.threadEmpty}>No messages yet. Send a greeting to start the conversation.</p>
+                <p className={styles.threadEmpty}>
+                  {activeClosed ? 'No messages.' : 'No messages yet. Send a greeting to start the conversation.'}
+                </p>
               )}
               {messages.map((m, idx) => {
                 const isResearcher = m.sender_type === 'researcher';
@@ -277,13 +319,18 @@ export default function ChatDashboard() {
             {sendFailed && (
               <div className={styles.sendError} role="alert">
                 <AlertTriangle size={15} aria-hidden="true" />
-                <span>Message not sent. Your text is still here.</span>
+                <span>{sendFailed}</span>
                 <button type="button" className="btn btn-sm" onClick={sendMessage} disabled={sending}>
                   Try again
                 </button>
               </div>
             )}
 
+            {activeClosed ? (
+              <p className={styles.threadClosed} role="status">
+                {activeParticipant.access_code} has left the study, so the conversation is closed. Earlier messages stay here.
+              </p>
+            ) : (
             <form
               className={styles.inputArea}
               onSubmit={(e) => {
@@ -296,6 +343,7 @@ export default function ChatDashboard() {
                 aria-label={`Message to ${activeParticipant.access_code}`}
                 placeholder={`Message ${activeParticipant.access_code}...`}
                 value={inputText}
+                maxLength={MAX_MESSAGE_LENGTH}
                 onChange={(e) => setInputText(e.target.value)}
               />
               <button
@@ -307,6 +355,7 @@ export default function ChatDashboard() {
                 <Send size={18} aria-hidden="true" />
               </button>
             </form>
+            )}
           </>
         ) : (
           <div className={styles.emptyChat}>

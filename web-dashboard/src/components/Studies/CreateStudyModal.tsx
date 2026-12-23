@@ -123,7 +123,8 @@ export function CreateStudyModal({
         p_schedule_mode: scheduleMode,
         p_anchor_label: scheduleMode === 'anchor_event' ? anchorLabel.trim() || 'Event' : null,
       });
-      const created = Array.isArray(data) ? data[0] : null;
+      // create_study() returns a table (an array of one row); accept a single row too.
+      const created = Array.isArray(data) ? data[0] : data && typeof data === 'object' ? data : null;
       if (error) {
         // create_study() refuses accounts that are not on the researcher list with this text.
         if (demo.enabled && error.message.includes('cannot create studies')) {
@@ -133,7 +134,10 @@ export function CreateStudyModal({
         }
         return;
       }
-      if (!created) return;
+      if (!created?.id) {
+        toast('The server did not confirm the new study. Reload the page to see whether it was created before trying again.', 'error');
+        return;
+      }
 
       const templateOk = template ? await applyTemplate(created.id, template) : true;
       void logAudit(created.id, 'Study created', template ? `${created.name} (template: ${template.name})` : created.name);

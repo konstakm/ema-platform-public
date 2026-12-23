@@ -72,7 +72,25 @@ export function resolvePiping(
   });
 }
 
-/** True when a question has no usable answer (null, '', undefined or empty selection). */
+/** True when a question has no usable answer (null, undefined, empty selection or text with only whitespace). */
 export function isBlank(v: any): boolean {
-  return Array.isArray(v) ? v.length === 0 : v === null || v === undefined || v === '';
+  if (Array.isArray(v)) return v.length === 0;
+  if (typeof v === 'string') return v.trim() === '';
+  return v === null || v === undefined;
+}
+
+/** Limits a number question accepts; the same defaults the input shows in its placeholder. */
+export function numberRange(q: any): { min: number; max: number } {
+  const limit = (v: any, fallback: number) => {
+    const n = typeof v === 'string' && v.trim() === '' ? NaN : Number(v ?? NaN);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  return { min: limit(q?.options?.min, 0), max: limit(q?.options?.max, 1000) };
+}
+
+/** True when a number answer is unfinished (such as "-" or "4.") or outside the question's limits. */
+export function isInvalidNumber(v: any, q: any): boolean {
+  if (isBlank(v)) return false;
+  const { min, max } = numberRange(q);
+  return typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max;
 }

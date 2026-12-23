@@ -10,18 +10,27 @@ const answerOf = (row: ReportRow) => {
 };
 
 /** How many check-ins were done, how many are open, and the share answered of those due. */
-export function computeAdherence(schedules: { status: string; trigger_time: string }[], rows: ReportRow[]) {
+export function computeAdherence(
+  schedules: { status: string; trigger_time: string; expires_at?: string | null }[],
+  rows: ReportRow[]
+) {
   const distinctCheckins = new Set(
     rows.map((r) => (r.schedule_id ? `sch_${r.schedule_id}` : `ev_${r.survey_id}_${r.created_at?.slice(0, 16)}`))
   );
-  const dueBy = Date.now() + 5 * 60000;
+  const now = Date.now();
+  const dueBy = now + 5 * 60000;
   let completed = 0;
   let missed = 0;
   let open = 0;
   for (const s of schedules) {
     if (s.status === 'completed') completed++;
     else if (s.status === 'missed') missed++;
-    else if (s.status === 'sent' || new Date(s.trigger_time).getTime() <= dueBy) open++;
+    else if (s.status === 'sent' || s.status === 'pending') {
+      // Counted as the Surveys tab shows them: an expired prompt is missed
+      // (the home screen marks it so), not open. Cancelled prompts are neither.
+      if (s.expires_at && new Date(s.expires_at).getTime() < now) missed++;
+      else if (s.status === 'sent' || new Date(s.trigger_time).getTime() <= dueBy) open++;
+    }
   }
   const due = completed + missed + open;
   return {

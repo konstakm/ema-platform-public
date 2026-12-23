@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Repeat, Trash2, Shuffle, Pencil, RefreshCw } from 'lucide-react';
+import { Repeat, Trash2, Shuffle, Pencil } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDateTime, getDisplayPreferences, zonedParts, zonedToDate } from '@/utils/format';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { logAudit } from '@/utils/audit';
 import { fetchAll } from '@/utils/fetchAll';
-import { hasPassed, movedExpiry, windowProblem } from '@/utils/scheduling';
-import { getErrorMessage, type SurveyRow } from '@/types/ema';
+import { hasPassed, isSchedulable, movedExpiry, windowProblem } from '@/utils/scheduling';
+import type { SurveyRow } from '@/types/ema';
 import styles from './sends.module.css';
 import { StableLabel } from '@/components/UI/Button';
 
@@ -24,8 +24,11 @@ interface ScheduleItem {
   expiry_minutes?: number | null;
   expires_at?: string | null;
   surveys?: { title?: string } | null;
-  participants?: { access_code?: string } | null;
+  participants?: { access_code?: string; status?: string | null } | null;
 }
+
+/** A pending send for someone who withdrew or was archived: the scheduler never delivers it. */
+const isStopped = (s: ScheduleItem) => s.status === 'pending' && !!s.participants && !isSchedulable(s.participants);
 
 interface PromptQueueProps {
   studyId: string;
@@ -40,7 +43,6 @@ interface PromptQueueProps {
 export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: PromptQueueProps) {
   const { toast, confirm } = useFeedback();
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
-  const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [shown, setShown] = useState(50);
   const [editingSchedule, setEditingSchedule] = useState<ScheduleItem | null>(null);
@@ -126,23 +128,6 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
     }
   };
 
-  const triggerNotifications = async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('push-scheduler');
-      if (error) throw error;
-      toast(
-        `Overdue sends delivered (${data?.processed ?? data?.sent ?? 0} processed).`,
-        'success'
-      );
-      fetchData();
-    } catch (err: unknown) {
-      toast(`Could not send: ${getErrorMessage(err)}`, 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const surveyIdList = surveyId ?? surveys.map((s) => s.id).join(',');
 
   const loadSchedules = useCallback(async () => {
@@ -151,15 +136,17 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       const all = await fetchAll<ScheduleItem>((from, to) =>
         supabase
           .from('schedules')
-          .select('*, surveys(title), participants(access_code)')
+          .select('*, surveys(title), participants(access_code, status)')
           .in('survey_id', surveyIdList.split(','))
           .order('trigger_time', { ascending: false })
           .order('id')
           .range(from, to) as unknown as PromiseLike<{ data: ScheduleItem[] | null; error: { message: string } | null }>
       );
       // What is still to come first, the soonest on top; then what has happened, newest first.
-      const waiting = all.filter((s) => s.status === 'pending').reverse();
-      return { rows: [...waiting, ...all.filter((s) => s.status !== 'pending')], failed: false };
+      // Sends stopped by a withdrawal are not waiting; they go with what has happened.
+      const waiting = all.filter((s) => s.status === 'pending' && !isStopped(s)).reverse();
+      const rest = all.filter((s) => s.status !== 'pending' || isStopped(s));
+      return { rows: [...waiting, ...rest], failed: false };
     } catch (error) {
       console.error(error);
       return { rows: [] as ScheduleItem[], failed: true };
@@ -259,16 +246,11 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
       <div className={`bento-card ${styles.card}`}>
         <div className={styles.queueHeader}>
           <h2 style={{ margin: 0 }}>{surveyId ? 'Upcoming and sent' : 'Send queue'}</h2>
-          <button
-            type="button"
-            className="btn"
-            onClick={triggerNotifications}
-            disabled={loading}
-            title="Delivers everything whose time has already come, without waiting for the automatic run"
-          >
-            <RefreshCw size={15} aria-hidden="true" />
-            <span>Send overdue now</span>
-          </button>
+          {/* The scheduler only accepts its own secret (it sends for every study), so a
+              browser cannot start it: say when sends go out instead of offering a button. */}
+          <span style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)' }}>
+            Sends go out automatically every 5 minutes.
+          </span>
         </div>
         <table className={`${styles.table} table-cards`}>
           <thead>
@@ -285,7 +267,15 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
           <tbody>
             {schedules.slice(0, shown).map((sch) => (
               <tr key={sch.id}>
-                <td data-label="Status">{getStatusBadge(sch.status)}</td>
+                <td data-label="Status">
+                  {isStopped(sch) ? (
+                    <span title={`${sch.participants?.access_code ?? 'This participant'} is ${sch.participants?.status}: this send is never delivered.`}>
+                      STOPPED
+                    </span>
+                  ) : (
+                    getStatusBadge(sch.status)
+                  )}
+                </td>
                 {!surveyId && <td data-label="Survey" style={{ fontWeight: 500 }}>{sch.surveys?.title}</td>}
                 <td data-label="Participant">
                   <span className="code-chip">{sch.participants?.access_code}</span>
@@ -293,7 +283,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
                 <td data-label="Send time" className="tabular-nums" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
                   {formatDateTime(sch.trigger_time)}
                 </td>
-                <td data-label="Repeat">
+                <td data-label="Repeat" className={sch.recurrence && sch.recurrence !== 'none' ? undefined : styles.emptyOnPhone}>
                   {sch.recurrence && sch.recurrence !== 'none' ? (
                     <span className="code-chip">
                       <Repeat size={12} /> {recurrenceLabel(sch.recurrence)}
@@ -302,7 +292,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
                     '—'
                   )}
                 </td>
-                <td data-label="Window">
+                <td data-label="Window" className={sch.window_start && sch.window_end ? undefined : styles.emptyOnPhone}>
                   {sch.window_start && sch.window_end ? (
                     <span className={styles.statusWindow}>
                       <Shuffle size={12} /> {sch.window_start.slice(0, 5)}–{sch.window_end.slice(0, 5)}
@@ -313,7 +303,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
                 </td>
                 <td style={{ textAlign: 'right' }}>
                   <div style={{ display: 'inline-flex', gap: 'var(--space-1)', justifyContent: 'flex-end' }}>
-                    {sch.status !== 'completed' && (
+                    {sch.status !== 'completed' && isSchedulable(sch.participants ?? {}) && (
                       <button
                         type="button"
                         className="btn"

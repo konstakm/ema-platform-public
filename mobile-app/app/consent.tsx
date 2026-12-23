@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -23,13 +23,16 @@ import { Button } from '../components/Button';
 import { PressableScale } from '../components/PressableScale';
 import { TopScrollFade } from '../components/TopScrollFade';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { PENDING_CODE_KEY } from '../utils/clearLocalData';
+import { PENDING_CODE_KEY, REGISTRATION_KEY } from '../utils/clearLocalData';
 import { supabase } from '../utils/supabase';
 import { CONSENT_TEXTS } from '../constants/consentTexts';
 import { studyText, textsForClinicCode } from '../utils/studyTexts';
 import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT } from '../constants/motion';
+
+/** The study code as the database compares it. */
+const normalizedCode = (code: string | undefined) => (code ?? '').trim().toUpperCase();
 
 export default function ConsentScreen() {
   const { clinicCode, consentVersion } = useLocalSearchParams<{
@@ -43,6 +46,7 @@ export default function ConsentScreen() {
   const reduced = useReducedMotion();
 
   const [loading, setLoading] = useState(false);
+  const inFlightRef = useRef(false);
   const [agreed, setAgreed] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -89,11 +93,44 @@ export default function ConsentScreen() {
   });
 
   const handleAccept = async () => {
-    if (!agreed) return;
+    // A second tap before the button shows it is busy must not join twice.
+    if (!agreed || inFlightRef.current) return;
+    inFlightRef.current = true;
+    try {
+      await acceptConsent();
+    } finally {
+      inFlightRef.current = false;
+    }
+  };
+
+  // This device's anonymous sign-in, when trying again for the same study code
+  // (after going back from the code screen, or after a failed save): the
+  // database then returns the participant it already created instead of a
+  // second one. A sign-in that joined another study is not reused.
+  const reusableSignIn = async () => {
+    const { data: current } = await supabase.auth.getSession();
+    const user = current.session?.user;
+    if (!user?.is_anonymous) return null;
+    const { data: own, error } = await supabase.from('participants').select('id').limit(1);
+    if (error) return null;
+    if (own.length === 0) return user;
+    try {
+      const reg = JSON.parse((await AsyncStorage.getItem(REGISTRATION_KEY)) ?? 'null');
+      const sameCode = reg?.clinicCode === normalizedCode(clinicCode);
+      return reg?.userId === user.id && sameCode ? user : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const acceptConsent = async () => {
     setLoading(true);
     setErrorText(null);
 
-    const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
+    const existingUser = await reusableSignIn();
+    const { data: authData, error: authError } = existingUser
+      ? { data: { user: existingUser }, error: null }
+      : await supabase.auth.signInAnonymously();
     if (authError || !authData?.user) {
       setLoading(false);
       setErrorText(t('consent.error_auth_failed'));
@@ -116,6 +153,11 @@ export default function ConsentScreen() {
       return;
     }
 
+    await AsyncStorage.setItem(
+      REGISTRATION_KEY,
+      JSON.stringify({ userId: authData.user.id, clinicCode: normalizedCode(clinicCode) })
+    ).catch(() => {});
+
     let participantId: string | undefined = data.participant_id;
     if (!participantId) {
       const { data: pRow } = await supabase
@@ -125,7 +167,10 @@ export default function ConsentScreen() {
         .maybeSingle();
       participantId = pRow?.id;
     }
-    if (participantId) {
+    if (participantId && data.consented) {
+      // Consent was recorded on the first try; only the time zone may be new.
+      await supabase.from('participants').update({ timezone: deviceTz }).eq('id', participantId);
+    } else if (participantId) {
       const consent = {
         consent_version: consentVersion || 'v1.0',
         consented_at: new Date().toISOString(),

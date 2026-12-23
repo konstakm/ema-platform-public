@@ -55,9 +55,11 @@ export default function ParticipantsPage() {
     if (!el) return;
     setMoreToRight(el.scrollWidth - el.scrollLeft - el.clientWidth > 4);
   }, []);
-  const { activeStudy, loading: studyLoading } = useStudy();
+  const { activeStudy, loading: studyLoading, error: studyError, retry: retryStudies } = useStudy();
   const { toast, confirm } = useFeedback();
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
+  // The list could not be loaded: an empty table would say there are no participants.
+  const [participantsFailed, setParticipantsFailed] = useState(false);
 
   useEffect(() => {
     updateScrollHint();
@@ -107,6 +109,7 @@ export default function ParticipantsPage() {
     ]);
 
     if (stale()) return;
+    setParticipantsFailed(!!pRes.error);
     if (pRes.error) {
       console.error('Error fetching participants:', pRes.error);
       toast(`Could not load participants: ${pRes.error.message}`, 'error');
@@ -392,7 +395,7 @@ export default function ParticipantsPage() {
       )}
       {!activeStudy && studyLoading && (
         <div className={styles.studyPathWrap}>
-          <StudyPathView path={null} />
+          <StudyPathView path={null} keepNextWhenDone />
         </div>
       )}
 
@@ -407,7 +410,7 @@ export default function ParticipantsPage() {
           },
           {
             label: 'Answer rate and reminders',
-            text: 'Each row shows how many surveys a participant has answered. If someone misses 2 or more, or answers fewer than half, a "Needs reminder" badge appears so you can send them a message.',
+            text: 'Each row shows how many surveys a participant has answered. If someone misses 2 or more in the past week, has not answered for 48 hours, or answers fewer than half, a "Needs reminder" badge appears so you can send them a message.',
           },
           {
             label: 'Test Accounts',
@@ -484,7 +487,21 @@ export default function ParticipantsPage() {
         </div>
       )}
 
-      {!loading && participants.length === 0 ? (
+      {!loading && participants.length === 0 && (participantsFailed || (!activeStudy && studyError)) ? (
+        <EmptyState
+          title="Could not load participants"
+          text="Check your connection and try again. Nothing has been deleted."
+        >
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => (activeStudy ? fetchParticipants() : retryStudies())}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            <span>Try again</span>
+          </button>
+        </EmptyState>
+      ) : !loading && participants.length === 0 ? (
         <EmptyState
           title="No participants yet"
           text="Share the join link or QR poster. People appear here as soon as they join."
@@ -518,26 +535,7 @@ export default function ParticipantsPage() {
               <th>Participant code</th>
               <th>Answer rate</th>
               <th>Last Activity</th>
-              <th>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  Status
-                  {atRiskCount > 0 && (
-                    <span
-                      title={(atRiskCount === 1 ? `${atRiskCount} participant needs a reminder` : `${atRiskCount} participants need a reminder`)}
-                      aria-label={(atRiskCount === 1 ? `${atRiskCount} participant needs a reminder` : `${atRiskCount} participants need a reminder`)}
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 'var(--radius-full)',
-                        background: 'var(--danger)',
-                        display: 'inline-block',
-                        flexShrink: 0,
-                        boxShadow: '0 0 0 2px var(--danger-bg)',
-                      }}
-                    />
-                  )}
-                </span>
-              </th>
+              <th>Status</th>
               <th>Enrolled</th>
               <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
@@ -565,7 +563,7 @@ export default function ParticipantsPage() {
                     className={inspectedId === p.id ? styles.rowSelected : undefined}
                     onClick={() => setInspectedId(p.id)}
                   >
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td className={styles.checkCell} onClick={(e) => e.stopPropagation()}>
                       <label className={styles.checkHit}>
                         <input
                           type="checkbox"
@@ -575,7 +573,7 @@ export default function ParticipantsPage() {
                         />
                       </label>
                     </td>
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td className={styles.codeCell} onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                         <button
                           type="button"
@@ -601,24 +599,6 @@ export default function ParticipantsPage() {
                             }}
                           >
                             Test
-                          </span>
-                        )}
-                        {p.status === 'withdrawn' && (
-                          <span
-                            title={p.withdrawal_reason || 'Withdrawn'}
-                            style={{
-                              fontSize: 'var(--text-xs)',
-                              fontWeight: 600,
-                              padding: '0.12rem var(--space-2)',
-                              borderRadius: 'var(--radius-full)',
-                              background: 'var(--surface-muted)',
-                              color: 'var(--foreground-muted)',
-                            }}
-                          >
-                            Withdrawn
-                            {p.withdrawal_reason
-                              ? `: ${p.withdrawal_reason}`
-                              : ''}
                           </span>
                         )}
                       </div>
@@ -691,12 +671,19 @@ export default function ParticipantsPage() {
                           <AlertTriangle size={12} style={{ color: 'var(--accent-warm-deep)' }} />{' '}Needs reminder
                         </span>
                       ) : (
-                        <span
-                          className={`${styles.badge} ${
-                            (p.status || 'active') === 'active' ? styles.badgeActive : styles.badgeInactive
-                          }`}
-                        >
-                          {p.status || 'active'}
+                        <span className={styles.statusStack}>
+                          <span
+                            className={`${styles.badge} ${
+                              (p.status || 'active') === 'active' ? styles.badgeActive : styles.badgeInactive
+                            }`}
+                          >
+                            {p.status || 'active'}
+                          </span>
+                          {p.status === 'withdrawn' && p.withdrawal_reason && (
+                            <span className={styles.statusReason} title={p.withdrawal_reason}>
+                              {p.withdrawal_reason}
+                            </span>
+                          )}
                         </span>
                       )}
                     </td>
@@ -881,9 +868,14 @@ export default function ParticipantsPage() {
               <Send size={14} aria-hidden="true" />
               <span>Send survey</span>
             </button>
-            <button type="button" className="btn btn-danger btn-sm" onClick={deleteSelected}>
-              <Trash2 size={14} />
-              <span>Remove</span>
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              aria-label="Remove selected"
+              onClick={deleteSelected}
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              <span className={styles.bulkLabelWide}>Remove</span>
             </button>
             <button
               type="button"

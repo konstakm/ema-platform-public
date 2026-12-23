@@ -17,6 +17,9 @@ export function useHomeSurveys() {
   const [participantCode, setParticipantCode] = useState<string | null>(null);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [nextUpcomingTime, setNextUpcomingTime] = useState<string | null>(null);
+  // The last load failed (offline or a server error). The screen keeps what it
+  // showed before, but must not claim there is nothing to answer.
+  const [loadError, setLoadError] = useState(false);
   // Focus, app-resume and push can all trigger a load; only the newest one may write state.
   const latestRequest = useRef(0);
 
@@ -48,6 +51,7 @@ export function useHomeSurveys() {
         .maybeSingle();
       // Offline or a server error: keep what is already on screen rather than
       // showing "no surveys". supabase-js reports these as `error`.
+      if (pError && !stale()) setLoadError(true);
       if (pError || !pRow?.study_id || stale()) return finish();
 
       const studyId = pRow?.study_id;
@@ -69,7 +73,12 @@ export function useHomeSurveys() {
           : Promise.resolve({ data: null, error: null }),
         supabase.from('schedules').select('*, surveys(*)').eq('participant_id', pId),
       ]);
-      if (surveysRes.error || responsesRes.error || schedulesRes.error || stale()) return finish();
+      if (stale()) return;
+      if (surveysRes.error || responsesRes.error || schedulesRes.error) {
+        setLoadError(true);
+        return finish();
+      }
+      setLoadError(false);
       const activeSurveys = surveysRes.data;
       const responsesData = responsesRes.data;
       const scheduleData = schedulesRes.data;
@@ -91,7 +100,9 @@ export function useHomeSurveys() {
       let earliestFutureMs: number | null = null;
 
       for (const sch of scheduleData || []) {
-        if (!sch.surveys?.is_active) continue;
+        // An older version's prompt is shown only once it was sent with that
+        // version: publishing a revision moves waiting prompts to the new one.
+        if (!sch.surveys?.is_active && sch.status !== 'sent') continue;
 
         // Answered offline and waiting to sync: show it as done, so it is
         // neither answered twice nor marked missed.
@@ -147,5 +158,6 @@ export function useHomeSurveys() {
     participantCode,
     pendingSyncCount,
     nextUpcomingTime,
+    loadError,
   };
 }

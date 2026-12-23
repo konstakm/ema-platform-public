@@ -32,12 +32,21 @@ export async function textsForClinicCode(code: string | undefined | null): Promi
 
 /** Signed in as a participant: the texts of their own study. */
 export async function textsForOwnStudy(): Promise<AllTexts> {
+  return (await ownStudyInfo()).texts;
+}
+
+/**
+ * Signed in as a participant: their study's texts and the name of the event
+ * its schedule runs around ("Lab Visit"), as the dashboard shows it.
+ */
+export async function ownStudyInfo(): Promise<{ texts: AllTexts; anchorLabel: string | null }> {
   const { data: participant } = await supabase.from('participants').select('study_id').maybeSingle();
-  if (!participant?.study_id) return {};
+  if (!participant?.study_id) return { texts: {}, anchorLabel: null };
   const { data: study } = await supabase
     .from('studies')
-    .select('participant_texts')
+    .select('participant_texts, anchor_label')
     .eq('id', participant.study_id)
     .maybeSingle();
-  return (study?.participant_texts as AllTexts) ?? {};
+  const label = typeof study?.anchor_label === 'string' ? study.anchor_label.trim() : '';
+  return { texts: (study?.participant_texts as AllTexts) ?? {}, anchorLabel: label || null };
 }
