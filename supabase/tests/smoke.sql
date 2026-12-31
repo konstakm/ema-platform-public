@@ -946,4 +946,63 @@ select pg_temp.check((select count(*) from public.create_study('Operator study',
 select pg_temp.check((public.billing_status()->>'unlimited')::boolean, 'the account page shows it as unlimited');
 reset role;
 
+-- A withdrawal is told only to the participant and their study's team ----------------------
+select set_config('request.jwt.claims', '{}', true);
+insert into auth.users (id, is_anonymous) values ('92000000-0000-0000-0000-000000000092', true);
+insert into public.participants (id, auth_id, study_id, status, withdrawal_reason, withdrawn_at, is_test)
+select '93000000-0000-0000-0000-000000000093', '92000000-0000-0000-0000-000000000092', id,
+  'withdrawn', 'moved', now(), true
+from public.studies where name = 'Operator study';
+select set_config('t.question', (select id::text from public.questions limit 1), true);
+select set_config('t.survey', (select survey_id::text from public.questions where id = current_setting('t.question')::uuid), true);
+
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+set local role authenticated;
+select pg_temp.check(public.participant_has_withdrawn('93000000-0000-0000-0000-000000000093'),
+  'the study''s team sees that a participant withdrew');
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, text)
+  values ('93000000-0000-0000-0000-000000000093', 'researcher', 'Hello?');
+  raise exception 'FAILED: the team wrote to a participant who withdrew';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' or sqlerrm not like '%left%' then raise; end if;
+  raise notice 'ok: the team cannot write to a participant who withdrew';
+end $$;
+reset role;
+
+select pg_temp.as_user('92000000-0000-0000-0000-000000000092');
+set local role authenticated;
+select pg_temp.check(public.participant_has_withdrawn('93000000-0000-0000-0000-000000000093'),
+  'a participant sees their own withdrawal');
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, text)
+  values ('93000000-0000-0000-0000-000000000093', 'participant', 'Still here');
+  raise exception 'FAILED: a participant who withdrew sent a message';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' or sqlerrm not like '%left%' then raise; end if;
+  raise notice 'ok: a participant who withdrew cannot send messages';
+end $$;
+do $$ begin
+  insert into public.responses (participant_id, survey_id, question_id, answer_value)
+  values ('93000000-0000-0000-0000-000000000093', current_setting('t.survey')::uuid,
+          current_setting('t.question')::uuid, '{"value": 1}');
+  raise exception 'FAILED: a participant who withdrew saved an answer';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' or sqlerrm not like '%left%' then raise; end if;
+  raise notice 'ok: a participant who withdrew cannot save answers';
+end $$;
+reset role;
+
+select pg_temp.as_user('e0000000-0000-0000-0000-00000000000e');
+set local role authenticated;
+select pg_temp.check(not public.participant_has_withdrawn('93000000-0000-0000-0000-000000000093'),
+  'a stranger cannot learn whether someone withdrew');
+reset role;
+
+select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
+set local role authenticated;
+select pg_temp.check(not public.participant_has_withdrawn('93000000-0000-0000-0000-000000000093'),
+  'another lab cannot learn whether someone withdrew');
+reset role;
+
 rollback;
