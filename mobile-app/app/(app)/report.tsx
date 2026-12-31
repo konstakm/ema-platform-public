@@ -35,6 +35,8 @@ export default function ReportScreen() {
   const [participantCode, setParticipantCode] = useState<string | null>(null);
   const [adherence, setAdherence] = useState({ entries: 0, open: 0, rate: 100 });
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
+  // The last load failed: an empty report would wrongly say there are no answers.
+  const [loadError, setLoadError] = useState(false);
   const latestLoad = useRef(0);
 
   const insets = useSafeAreaInsets();
@@ -66,20 +68,30 @@ export default function ReportScreen() {
             .order('id')
             .range(from, to)
         ),
-        fetchAll<{ status: string; trigger_time: string }>((from, to) =>
-          supabase.from('schedules').select('id, status, trigger_time').eq('participant_id', pId).order('id').range(from, to)
+        fetchAll<{ status: string; trigger_time: string; expires_at: string | null }>((from, to) =>
+          supabase
+            .from('schedules')
+            .select('id, status, trigger_time, expires_at')
+            .eq('participant_id', pId)
+            .order('id')
+            .range(from, to)
         ),
         supabase.from('participants').select('estimated_session_date, actual_session_date').eq('id', pId).single(),
       ]);
       if (load !== latestLoad.current) return;
+      if (pRes.error) throw new Error(pRes.error.message);
 
+      setLoadError(false);
       setRawData(rows);
       setAdherence(computeAdherence(schedules, rows));
       const d = pRes.data?.actual_session_date || pRes.data?.estimated_session_date;
       if (d) setSessionDate(new Date(d));
     } catch {
       // Keep what was shown before: a failed read must not look like an empty report.
-      if (load === latestLoad.current) notifyFailure.current();
+      if (load === latestLoad.current) {
+        setLoadError(true);
+        notifyFailure.current();
+      }
     } finally {
       if (load === latestLoad.current) setLoading(false);
     }
@@ -212,7 +224,7 @@ export default function ReportScreen() {
                   ]}
                 >
                   <Text style={[styles.emptyText, { color: colors.inkMuted }]}>
-                    {t('report.no_daily_data')}
+                    {loadError ? t('report.load_error_empty') : t('report.no_daily_data')}
                   </Text>
                 </View>
               ) : (

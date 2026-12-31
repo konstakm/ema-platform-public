@@ -18,6 +18,7 @@ mobile-app/.expo/
 
 # Supabase local
 supabase/.temp/
+supabase/.branches/
 
 # OS files
 .DS_Store

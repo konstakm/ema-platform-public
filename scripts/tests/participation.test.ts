@@ -50,3 +50,15 @@ test('withdrawn or archived people are listed only if they have data for this su
   assert.ok(codes.includes('OLD'));
   assert.ok(!codes.includes('GONE'));
 });
+
+test('a send still queued for a withdrawn person is not counted as coming up', () => {
+  const queued = [
+    { participant_id: 'gone', status: 'pending' },
+    { participant_id: 'gone', status: 'pending' },
+    { participant_id: 'old', status: 'pending' },
+  ];
+  const rows = summarizeParticipation(people, queued, []);
+  assert.ok(!rows.some((r) => r.code === 'GONE'));
+  assert.ok(!rows.some((r) => r.code === 'OLD'));
+  assert.equal(rows.find((r) => r.code === 'AAA')?.upcoming, 0);
+});

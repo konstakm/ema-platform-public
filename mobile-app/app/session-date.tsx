@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../components/AppText';
 import { Button } from '../components/Button';
 import { supabase } from '../utils/supabase';
-import { studyText, textsForOwnStudy } from '../utils/studyTexts';
+import { ownStudyInfo, studyText } from '../utils/studyTexts';
 import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 
@@ -21,10 +21,17 @@ export default function SessionDateScreen() {
   const [loading, setLoading] = useState(false);
   const [dateStr, setDateStr] = useState('');
   const [errorText, setErrorText] = useState<string | null>(null);
-  const [studyTexts, setStudyTexts] = useState<Awaited<ReturnType<typeof textsForOwnStudy>>>({});
+  const [studyTexts, setStudyTexts] = useState<Awaited<ReturnType<typeof ownStudyInfo>>['texts']>({});
+  // The event the schedule runs around, named as in the dashboard ("Lab Visit").
+  const [anchorLabel, setAnchorLabel] = useState<string | null>(null);
 
   useEffect(() => {
-    textsForOwnStudy().then(setStudyTexts).catch(() => {});
+    ownStudyInfo()
+      .then(({ texts, anchorLabel: label }) => {
+        setStudyTexts(texts);
+        setAnchorLabel(label);
+      })
+      .catch(() => {});
   }, []);
 
   const isWeb = Platform.OS === 'web';
@@ -80,7 +87,9 @@ export default function SessionDateScreen() {
             {t('session_date.step_kicker')}
           </Text>
 
-          <Text style={[styles.title, { color: colors.ink }]}>{t('session_date.title')}</Text>
+          <Text style={[styles.title, { color: colors.ink }]}>
+            {anchorLabel ? t('session_date.title_named', { event: anchorLabel }) : t('session_date.title')}
+          </Text>
           <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
             {studyText(
               studyTexts,

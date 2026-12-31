@@ -21,18 +21,20 @@ import { useToast } from '../../components/SwipeToast';
 import { TopScrollFade } from '../../components/TopScrollFade';
 import { supabase } from '../../utils/supabase';
 import { mergeMessages } from '../../utils/chatMessages';
+import { errorCode, isPermanentRejection } from '../../utils/offlineQueue';
 import { formatTime, localeFor } from '../../utils/format';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent, EASE_OUT } from '../../constants/motion';
 
+/** The participant's messages, or null when they could not be loaded. */
 async function fetchMessages(pId: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('chat_messages')
     .select('*')
     .eq('participant_id', pId)
     .order('created_at', { ascending: true });
-  return data;
+  return error ? null : data;
 }
 
 export default function ChatScreen() {
@@ -41,6 +43,8 @@ export default function ChatScreen() {
   const [focused, setFocused] = useState(false);
   const [participantId, setParticipantId] = useState<string | null>(null);
   const [participantCode, setParticipantCode] = useState<string | null>(null);
+  // Loading failed (offline): an empty thread would look like no messages.
+  const [loadError, setLoadError] = useState(false);
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
 
   const flatListRef = useRef<FlatList>(null);
@@ -56,6 +60,7 @@ export default function ChatScreen() {
   // Live updates stop while the phone has the app in the background.
   const refetch = useCallback(async (pId: string) => {
     const data = await fetchMessages(pId);
+    setLoadError(!data);
     if (data) setMessages((prev) => mergeMessages(prev, data));
   }, []);
 
@@ -86,6 +91,7 @@ export default function ChatScreen() {
       if (!pId) return;
 
       const data = await fetchMessages(pId);
+      if (active) setLoadError(!data);
       if (active && data) {
         initialIdsRef.current = new Set(data.map((m: any) => m.id));
         setMessages(data);
@@ -142,8 +148,11 @@ export default function ChatScreen() {
       .single();
 
     if (error) {
+      // Keep the text and say why it did not go: the conversation was closed
+      // (the participant left or the study closed), or the network failed.
       setInputText(trimmed);
-      console.error('Failed to send chat message:', error);
+      console.error('Failed to send chat message', errorCode(error));
+      showToast(isPermanentRejection(error) ? t('chat.send_refused') : t('chat.send_failed'));
       return;
     }
 
@@ -263,7 +272,7 @@ export default function ChatScreen() {
                 ]}
               >
                 <Text style={[styles.emptyText, { color: colors.inkMuted }]}>
-                  {t('chat.empty')}
+                  {loadError ? t('chat.load_error') : t('chat.empty')}
                 </Text>
               </View>
             }

@@ -10,6 +10,49 @@ export interface AdherenceInfo {
   atRisk: boolean;
 }
 
+/** How far back missed surveys count towards "needs a reminder". */
+const RECENT_MS = 7 * 24 * 3600_000;
+
+/** A send counts once it is answered, missed or its time has come. */
+const isDue = (s: Pick<ScheduleRow, 'status' | 'trigger_time'>, now: number) =>
+  s.status === 'completed' || s.status === 'missed' || new Date(s.trigger_time).getTime() <= now;
+
+export interface ScheduleSummary {
+  /** Sends that are due: answered, missed or open. The answer rate's denominator. */
+  due: number;
+  completed: number;
+  missed: number;
+  /** Due but not answered or missed yet. */
+  waiting: number;
+  /** Not due yet. */
+  upcoming: number;
+  /** Answered share of due sends, 0–100; null when nothing is due. */
+  rate: number | null;
+}
+
+/** Study-wide answer rate, by the same rule as computeAdherence, as of `now`. */
+export function summarizeSchedules(
+  schedules: Pick<ScheduleRow, 'status' | 'trigger_time'>[],
+  now: number
+): ScheduleSummary {
+  let due = 0;
+  let completed = 0;
+  let missed = 0;
+  let upcoming = 0;
+  for (const s of schedules) {
+    if (s.status === 'cancelled') continue;
+    if (!isDue(s, now)) {
+      upcoming++;
+      continue;
+    }
+    due++;
+    if (s.status === 'completed') completed++;
+    else if (s.status === 'missed') missed++;
+  }
+  const rate = due > 0 ? Math.round((completed / due) * 100) : null;
+  return { due, completed, missed, waiting: due - completed - missed, upcoming, rate };
+}
+
 /** Per-participant adherence, last activity and dropout flags, as of `now`. */
 export function computeAdherence(
   participants: ParticipantRow[],
@@ -35,23 +78,27 @@ export function computeAdherence(
   for (const p of participants) {
     let completed = 0;
     let missed = 0;
+    // Missed in the past week: "needs a reminder" is about now, not the whole study.
+    let recentMissed = 0;
     let due = 0;
     for (const s of schedByP.get(p.id) || []) {
       if (s.status === 'cancelled') continue;
-      const isDue = s.status === 'completed' || s.status === 'missed' || new Date(s.trigger_time).getTime() <= now;
-      if (!isDue) continue;
+      if (!isDue(s, now)) continue;
       due++;
       if (s.status === 'completed') completed++;
-      else if (s.status === 'missed' || (s.expires_at && new Date(s.expires_at).getTime() < now)) missed++;
+      else if (s.status === 'missed' || (s.expires_at && new Date(s.expires_at).getTime() < now)) {
+        missed++;
+        if (now - new Date(s.trigger_time).getTime() <= RECENT_MS) recentMissed++;
+      }
     }
 
     const rate = due > 0 ? Math.round((completed / due) * 100) : null;
     const lastResponseAt = latestRespByP.get(p.id) || null;
     const hoursSinceLast = (now - new Date(lastResponseAt ?? p.created_at).getTime()) / 3600_000;
-    const inactive48h = !p.is_test && p.status !== 'completed' && p.status !== 'archived' && hoursSinceLast >= 48;
     // Withdrawn, finished or archived participants must never get reminders.
     const ongoing = p.status !== 'withdrawn' && p.status !== 'completed' && p.status !== 'archived';
-    const atRisk = !p.is_test && ongoing && (missed >= 2 || inactive48h || (due >= 2 && rate !== null && rate < 50));
+    const inactive48h = !p.is_test && ongoing && hoursSinceLast >= 48;
+    const atRisk = !p.is_test && ongoing && (recentMissed >= 2 || inactive48h || (due >= 2 && rate !== null && rate < 50));
     map.set(p.id, { completed, due, missed, rate, lastResponseAt, inactive48h, atRisk });
   }
   return map;

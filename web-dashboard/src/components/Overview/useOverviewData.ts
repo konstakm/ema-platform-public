@@ -56,7 +56,7 @@ export function useOverviewData(studyId: string | undefined): OverviewData {
         const [responses, schedules] = surveyIds.length
           ? await Promise.all([
               fetchAll<ResponseRow>((from, to) =>
-                supabase.from('responses').select('id, created_at, survey_id, participant_id').in('survey_id', surveyIds).order('id').range(from, to)
+                supabase.from('responses').select('id, created_at, survey_id, participant_id, schedule_id').in('survey_id', surveyIds).order('id').range(from, to)
               ),
               fetchAll<ScheduleRow>((from, to) =>
                 supabase.from('schedules').select('id, status, trigger_time, survey_id, participant_id').in('survey_id', surveyIds).order('id').range(from, to)

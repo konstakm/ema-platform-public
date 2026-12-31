@@ -17,7 +17,7 @@ import { SurveyScheduleTab } from '@/components/Scheduling/SurveyScheduleTab';
 import { useSendTargets } from '@/components/Scheduling/useSendTargets';
 import { ParticipationSummary } from '@/components/Surveys/ParticipationSummary';
 import { fetchAll } from '@/utils/fetchAll';
-import { summarizeParticipation } from '@/utils/participation';
+import { groupSubmissions, summarizeParticipation } from '@/utils/participation';
 import { rulesForMode } from '@/utils/scheduling';
 import styles from './page.module.css';
 
@@ -103,6 +103,8 @@ export default function SurveyResponsesPage() {
   };
 
   const participation = summarizeParticipation(participants, sends ?? [], responses);
+  // One submission per answered prompt, as the Answers tab counts them (not one per question).
+  const submissionCount = groupSubmissions(responses).length;
   const shownResponses = participantId ? responses.filter((r) => r.participant_id === participantId) : responses;
   const activeRules = rulesForMode(rules, study?.schedule_mode);
   const noAnswers = activeTab === 'responses' && !loading && !loadError && targetsLoaded && sends !== null && responses.length === 0;
@@ -137,7 +139,7 @@ export default function SurveyResponsesPage() {
                 : survey?.translations?.fi?.title || survey?.title || 'Loading Survey...'}
             </h1>
             <span style={{ color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-mono)' }}>
-              {(questions.length === 1 ? `${questions.length} question` : `${questions.length} questions`)} · {(responses.length === 1 ? `${responses.length} answer` : `${responses.length} answers`)}
+              {(questions.length === 1 ? `${questions.length} question` : `${questions.length} questions`)} · {(submissionCount === 1 ? `${submissionCount} submission` : `${submissionCount} submissions`)}
             </span>
           </div>
         </div>

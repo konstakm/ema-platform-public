@@ -6,6 +6,8 @@ export interface StudySummary {
   clinic_code: string;
   schedule_mode?: ScheduleMode;
   anchor_label?: string | null;
+  /** Set when the study was closed. */
+  closed_at?: string | null;
   created_at: string;
 }
 
@@ -60,6 +62,7 @@ export interface ResponseRow {
   participant_id: string;
   survey_id?: string;
   question_id?: string;
+  schedule_id?: string | null;
   answer_value?: unknown;
   paradata?: Record<string, unknown> | null;
   created_at: string;

@@ -32,11 +32,17 @@ export function summarizeParticipation(
     ])
   );
   const withData = new Set<string>();
+  const hidden = new Set(
+    participants.filter((p) => p.status === 'withdrawn' || p.status === 'archived').map((p) => p.id)
+  );
 
   for (const s of schedules) {
     const row = rows.get(s.participant_id);
     const key = COUNTED[s.status as keyof typeof COUNTED];
     if (!row || !key) continue;
+    // A withdrawn or archived person is never sent anything again: a send still
+    // queued for them is not "coming up".
+    if (key === 'upcoming' && hidden.has(row.id)) continue;
     row[key] += 1;
     withData.add(row.id);
   }
@@ -54,9 +60,6 @@ export function summarizeParticipation(
     row.answered += 1;
   }
 
-  const hidden = new Set(
-    participants.filter((p) => p.status === 'withdrawn' || p.status === 'archived').map((p) => p.id)
-  );
   return [...rows.values()]
     .filter((row) => !hidden.has(row.id) || withData.has(row.id))
     .sort((a, b) => Number(a.answered > 0) - Number(b.answered > 0) || a.code.localeCompare(b.code));

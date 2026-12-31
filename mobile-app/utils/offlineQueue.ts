@@ -53,6 +53,18 @@ export function errorCode(e: unknown): string {
   return 'unknown';
 }
 
+/**
+ * The server refused the answer for good: the study was closed, the
+ * participant withdrew, or a rule refused the row (raised exception, row-level
+ * security, constraint or data error). Unlike a network error or an expired
+ * session, retrying can never succeed, so the answer must not wait in the
+ * offline queue.
+ */
+export function isPermanentRejection(e: unknown): boolean {
+  const code = errorCode(e);
+  return code === 'P0001' || code === '42501' || /^2[23][0-9A-Z]{3}$/.test(code);
+}
+
 export async function runJob(job: JobSteps, sessionDate: string): Promise<void> {
   const done = (job.done ??= {});
 
@@ -69,10 +81,10 @@ export async function runJob(job: JobSteps, sessionDate: string): Promise<void> 
     const { error } = await supabase.from('schedules').update({ status: 'completed' }).eq('id', job.scheduleId);
     if (error) {
       // The answers are already saved. If the prompt was closed (marked
-      // missed) meanwhile, the database refuses the status change; retrying
-      // can never succeed, so treat the job as done.
+      // missed, or cancelled with its study) meanwhile, the database refuses
+      // the status change; retrying can never succeed, so treat the job as done.
       const { data } = await supabase.from('schedules').select('status').eq('id', job.scheduleId).maybeSingle();
-      if (data?.status !== 'missed' && data?.status !== 'completed') throw error;
+      if (data?.status !== 'missed' && data?.status !== 'completed' && data?.status !== 'cancelled') throw error;
     }
   }
 
@@ -133,6 +145,7 @@ async function withBackoff<T>(fn: () => Promise<T>, maxAttempts = 3, baseDelayMs
       return await fn();
     } catch (err) {
       lastError = err;
+      if (isPermanentRejection(err)) break;
       if (attempt < maxAttempts) {
         const delay = baseDelayMs * Math.pow(3, attempt - 1) + Math.floor(Math.random() * 120);
         await sleep(delay);
@@ -177,6 +190,13 @@ export const syncOfflineQueue = async (): Promise<{ synced: number; remaining: n
         succeededIds.add(job.id);
         synced++;
       } catch (e) {
+        if (isPermanentRejection(e)) {
+          // Refused for good (e.g. the study closed meanwhile): drop it
+          // instead of retrying it on every sync.
+          console.warn('A queued answer was refused by the server and dropped', errorCode(e));
+          succeededIds.add(job.id);
+          continue;
+        }
         console.error('Offline sync failed for a queued answer after retries', errorCode(e));
         progress.set(job.id, job.done);
       }

@@ -27,3 +27,24 @@ test('responses are counted on the local calendar day', () => {
   const week = buildWeek([at(3, 0), at(3, 23), at(4), at(29)], SATURDAY);
   assert.deepEqual(week.map((d) => d.count), [0, 0, 0, 2, 1, 0, 0]);
 });
+
+test('the weekly count is submissions, not one per question', () => {
+  const answer = (participant: string, schedule: string | null, day: number, hour = 12) => ({
+    ...at(day, hour),
+    participant_id: participant,
+    schedule_id: schedule,
+  });
+  const week = buildWeek(
+    [
+      // One prompt answered with three questions
+      answer('p1', 's1', 3), answer('p1', 's1', 3), answer('p1', 's1', 3),
+      // Another person's prompt the same day
+      answer('p2', 's2', 3),
+      // A self-initiated entry: no prompt, its rows share the insert time
+      answer('p1', null, 4, 9), answer('p1', null, 4, 9),
+    ],
+    SATURDAY
+  );
+  assert.equal(week.find((d) => d.date.getDate() === 3)?.count, 2);
+  assert.equal(week.find((d) => d.date.getDate() === 4)?.count, 1);
+});

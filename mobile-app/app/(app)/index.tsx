@@ -150,6 +150,7 @@ export default function HomeDashboard() {
     participantCode,
     pendingSyncCount,
     nextUpcomingTime,
+    loadError,
   } = useHomeSurveys();
   const { canInstall, showInstallTip, notificationsBlocked, installPlatform, dismissInstallTip, handleInstall } =
     useHomeWebSignals(fetchSurveys);
@@ -339,6 +340,14 @@ export default function HomeDashboard() {
                 onLeave={() => setLeaveSheetOpen(true)}
               />
 
+              {loadError ? (
+                <Banner
+                  title={t('dashboard.load_error_title')}
+                  body={t('dashboard.load_error_body')}
+                  action={{ icon: 'refresh-cw', onPress: () => fetchSurveys(true) }}
+                />
+              ) : null}
+
               {pendingSyncCount > 0 ? (
                 <Banner
                   title={t('dashboard.sync_waiting', { count: pendingSyncCount })}
@@ -427,11 +436,13 @@ export default function HomeDashboard() {
                 ]}
               >
                 <Text style={[styles.emptyTitle, { color: colors.ink }]}>
-                  {activeTab === 'pending'
-                    ? t('dashboard.empty_pending')
-                    : t('dashboard.empty_completed')}
+                  {loadError
+                    ? t('dashboard.load_error_empty')
+                    : activeTab === 'pending'
+                      ? t('dashboard.empty_pending')
+                      : t('dashboard.empty_completed')}
                 </Text>
-                {activeTab === 'pending' && nextUpcomingTime ? (
+                {!loadError && activeTab === 'pending' && nextUpcomingTime ? (
                   <Text
                     style={[
                       styles.emptySub,

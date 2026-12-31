@@ -201,8 +201,11 @@ export default function ProtocolsPage() {
               <div className={styles.cardHeader}>
                 <h3 className={styles.cardTitle}>{study.name}</h3>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
+                  {study.closed_at && (
+                    <span className="code-chip" style={{ fontSize: 'var(--text-xs)' }}>Closed</span>
+                  )}
                   {activeStudy?.id === study.id && (
-                    <span className="code-chip" style={{ fontSize: 'var(--text-xs)' }}>Active</span>
+                    <span className="code-chip" style={{ fontSize: 'var(--text-xs)' }}>Selected</span>
                   )}
                   <ArrowUpRight size={18} style={{ color: 'var(--foreground-subtle)', flexShrink: 0 }} />
                 </div>

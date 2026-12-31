@@ -36,12 +36,15 @@ import {
   cacheSurveyData,
   enqueueJob,
   runJob,
+  isPermanentRejection,
   getCachedSurveyData,
 } from '../../../utils/offlineQueue';
 import { getLocalizedField } from '../../../utils/i18n';
 import {
   checkShowIf,
   isBlank,
+  isInvalidNumber,
+  numberRange,
   resolvePiping,
 } from '../../../utils/surveyLogic';
 import { BRAND, FONT } from '../../../constants/brand';
@@ -363,6 +366,19 @@ export default function SurveyScreen() {
       return;
     }
 
+    const badNumber = visibleQuestions.find(
+      (q) => q.question_type === 'number' && isInvalidNumber(answers[q.id], q)
+    );
+    if (badNumber) {
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
+      const msg = t('survey.out_of_range', numberRange(badNumber));
+      setErrorMsg(msg);
+      showToast(msg);
+      return;
+    }
+
     clearTimers();
     setSubmitState('sending');
     setErrorMsg(null);
@@ -374,7 +390,7 @@ export default function SurveyScreen() {
 
     const buildPayload = (participantId: string | null) =>
       Object.keys(answers)
-        .filter((qId) => visibleIds.has(qId) && answers[qId] !== undefined && answers[qId] !== null && answers[qId] !== '')
+        .filter((qId) => visibleIds.has(qId) && !isBlank(answers[qId]))
         .map((qId) => {
           const history = editHistoryRef.current[qId] ?? { count: 0, last: [] };
           const firstTouch = firstTouchRef.current[qId];
@@ -398,6 +414,7 @@ export default function SurveyScreen() {
 
 
     let savedOffline = false;
+    let rejected = false;
     const participantId = await getParticipantId().catch(() => null);
     const job = {
       payload: buildPayload(participantId),
@@ -409,14 +426,22 @@ export default function SurveyScreen() {
 
     try {
       await runJob(job, submittedAt);
-    } catch {
-      // Keep what already reached the server in `done` so the retry doesn't duplicate it.
-      savedOffline = true;
-      await enqueueJob(job);
+    } catch (e) {
+      if (isPermanentRejection(e)) {
+        // The server will never take these answers (e.g. the study closed):
+        // say so instead of promising an upload that cannot happen.
+        rejected = true;
+      } else {
+        // Keep what already reached the server in `done` so the retry doesn't duplicate it.
+        savedOffline = true;
+        await enqueueJob(job);
+      }
     }
 
     if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Haptics.notificationAsync(
+        rejected ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Success
+      );
     }
     setSubmitState('sent');
 
@@ -425,7 +450,11 @@ export default function SurveyScreen() {
       router.replace('/(app)');
       setTimeout(() => {
         showToast(
-          savedOffline ? t('survey.saved_offline_toast') : t('survey.saved_toast')
+          rejected
+            ? t('survey.rejected_toast')
+            : savedOffline
+              ? t('survey.saved_offline_toast')
+              : t('survey.saved_toast')
         );
       }, 160);
     }, 420);
@@ -459,8 +488,7 @@ export default function SurveyScreen() {
       }
 
       case 'number': {
-        const min = q.options?.min ?? 0;
-        const max = q.options?.max ?? 1000;
+        const { min, max } = numberRange(q);
         const unit = q.options?.unit || '';
         const isFocused = focusedInputId === q.id;
         return (
