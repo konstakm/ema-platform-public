@@ -191,6 +191,7 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: isFocused }}
+              aria-selected={isFocused}
               accessibilityLabel={label}
               onPress={onPress}
               hitSlop={0}

@@ -48,6 +48,16 @@ const resources = {
 };
 
 const i18n = createInstance();
+
+// Keep <html lang> in step with the UI language on web, so screen readers
+// pick the right voice. +html.tsx only sets the initial value.
+const syncDocumentLang = (lng: string | undefined) => {
+  if (typeof document === 'undefined' || !lng) return;
+  document.documentElement.lang = lng.startsWith('fi') ? 'fi' : 'en';
+};
+i18n.on('initialized', () => syncDocumentLang(i18n.language));
+i18n.on('languageChanged', syncDocumentLang);
+
 i18n
   .use(initReactI18next)
   .use(languageDetectorPlugin)

@@ -12,7 +12,11 @@ import { brand } from '@/config/brand';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: `${brand.appName} — ${brand.organizationName}`,
+  // Routes set their own title through a layout.tsx next to the page (WCAG 2.4.2).
+  title: {
+    default: `${brand.appName} — ${brand.organizationName}`,
+    template: `%s – ${brand.appName}`,
+  },
   description: 'Institutional Ecological Momentary Assessment Researcher Workspace',
 };
 

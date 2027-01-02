@@ -129,6 +129,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
                     key={opt.key}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
+                    aria-pressed={active}
                     onPress={() => {
                       Haptics.selectionAsync();
                       setThemePreference(opt.key);
@@ -169,6 +170,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
                     key={lng}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
+                    aria-pressed={active}
                     onPress={() => {
                       Haptics.selectionAsync();
                       i18n.changeLanguage(lng);

@@ -91,6 +91,7 @@ export function SegmentedControl<T extends string>({
               key={opt.key}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
+              aria-selected={selected}
               hitSlop={0}
               scaleTo={0.96}
               translateYTo={0}

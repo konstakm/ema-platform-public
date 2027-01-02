@@ -60,7 +60,7 @@
     "self_kicker": "SELF-INITIATED ENTRY",
     "self_entry": "Log a moment right now",
     "self_sub": "Capture stress or symptom shifts whenever they occur.",
-    "account": "Account and study options",
+    "account": "Leave – account and study options",
     "leave_title": "Leave Study or Sign Out",
     "leave_body": "If you leave the study, you can answer the two questions below to help the researchers improve it. Drag the handle down to close.",
     "reason_question": "What is the main reason you are leaving the study?",
@@ -214,5 +214,17 @@
       "body": "The app reminds you when a questionnaire is ready. Allow notifications so you do not miss any.",
       "button": "Allow notifications"
     }
+  },
+  "titles": {
+    "app": "EMA Survey Studio",
+    "login": "Join study",
+    "consent": "Consent",
+    "participant_id": "Participant ID",
+    "session_date": "Session date",
+    "privacy": "Privacy notice",
+    "home": "Surveys",
+    "chat": "Messages",
+    "report": "Progress",
+    "survey": "Survey"
   }
 }

@@ -54,6 +54,7 @@ export function LangSwitch() {
           key={lng}
           accessibilityRole="button"
           accessibilityState={{ selected: active }}
+          aria-pressed={active}
           onPress={() => {
             if (Platform.OS !== 'web') {
               Haptics.selectionAsync();

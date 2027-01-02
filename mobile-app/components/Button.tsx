@@ -157,6 +157,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={activeText}
       accessibilityState={{ disabled: inactive, busy: effectiveState === 'sending' }}
+      aria-busy={effectiveState === 'sending'}
       disabled={inactive}
       pressRetentionOffset={16}
       onPressIn={(e) => {
