@@ -60,7 +60,7 @@
     "self_kicker": "OMA MERKINTÄ",
     "self_entry": "Kirjaa hetki juuri nyt",
     "self_sub": "Tallenna kuormitus- tai oiretilanne heti kun se ilmenee.",
-    "account": "Tili ja tutkimuksen asetukset",
+    "account": "Poistu – tili ja tutkimuksen asetukset",
     "leave_title": "Keskeytä tutkimus tai kirjaudu ulos",
     "leave_body": "Jos keskeytät tutkimuksen, voit vastata alla oleviin kahteen kysymykseen ja auttaa tutkijoita kehittämään sitä. Sulje vetämällä yläreunan kahvasta alaspäin.",
     "reason_question": "Mikä on tärkein syy tutkimuksen keskeyttämiseen?",
@@ -214,5 +214,17 @@
       "body": "Sovellus muistuttaa, kun kysely on valmiina. Salli ilmoitukset, niin mikään ei jää väliin.",
       "button": "Salli ilmoitukset"
     }
+  },
+  "titles": {
+    "app": "EMA Survey Studio",
+    "login": "Liity tutkimukseen",
+    "consent": "Suostumus",
+    "participant_id": "Osallistujatunnus",
+    "session_date": "Session ajankohta",
+    "privacy": "Tietosuojailmoitus",
+    "home": "Kyselyt",
+    "chat": "Viestit",
+    "report": "Edistyminen",
+    "survey": "Kysely"
   }
 }

@@ -561,6 +561,7 @@ export default function SurveyScreen() {
                     style={{ flex: 1 }}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
+                    aria-pressed={selected}
                     animateColors
                     onPress={() => {
                       Haptics.selectionAsync();

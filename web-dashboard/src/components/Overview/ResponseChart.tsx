@@ -71,6 +71,7 @@ export function ResponseChart({ days }: { days: DayBucket[] }) {
               fill="transparent"
               style={{ cursor: 'crosshair' }}
               tabIndex={0}
+              role="img"
               aria-label={pt.isFuture ? `${pt.label}: upcoming` : `${pt.label}: ${pt.count} responses${pt === today ? ' so far' : ''}`}
               onMouseEnter={() => setHovered(idx)}
               onFocus={() => setHovered(idx)}

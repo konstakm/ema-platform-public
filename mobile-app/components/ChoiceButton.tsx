@@ -21,6 +21,7 @@ export function ChoiceButton({ label, selected, onPress, idleBorderColor }: Choi
     <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      aria-pressed={selected}
       animateColors
       onPress={() => {
         Haptics.selectionAsync();
@@ -38,7 +39,11 @@ export function ChoiceButton({ label, selected, onPress, idleBorderColor }: Choi
       <ColorFadeText style={[styles.text, { color: selected ? colors.onPrimary : colors.ink }]}>
         {label}
       </ColorFadeText>
-      <ColorFadeText style={[styles.tick, { color: selected ? colors.onPrimary : 'transparent' }]}>
+      {/* Decorative: the selected state is announced through aria-pressed. */}
+      <ColorFadeText
+        aria-hidden
+        style={[styles.tick, { color: selected ? colors.onPrimary : 'transparent' }]}
+      >
         ✓
       </ColorFadeText>
     </PressableScale>

@@ -250,6 +250,7 @@ export default function ConsentScreen() {
                   key={lng}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
+                  aria-pressed={selected}
                   onPress={() => i18n.changeLanguage(lng)}
                   contentStyle={[
                     styles.langBtn,
@@ -332,6 +333,7 @@ export default function ConsentScreen() {
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: agreed }}
+            aria-checked={agreed}
             onPress={toggleAgree}
             onPressIn={() => {
               boxScale.set(withTiming(0.95, { duration: 90, easing: EASE_OUT }));
@@ -449,7 +451,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   versionBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
     paddingHorizontal: BRAND.space[3],
     paddingVertical: 4,
     borderRadius: BRAND.radius.pill,

@@ -14,6 +14,7 @@ import { SwipeToastProvider } from '../components/SwipeToast';
 // Side effect: captures the browser's install prompt before any screen mounts
 import '../utils/installPrompt';
 import { PARTICIPANT_CODE_KEY } from '../utils/participantStorage';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 function AppShell() {
   const [isReady, setIsReady] = useState(false);
@@ -22,6 +23,7 @@ function AppShell() {
   const { width } = useWindowDimensions();
   const { colors, isDark } = useTenantTheme();
   const reduced = useReducedMotion();
+  useDocumentTitle(segments);
 
   useEffect(() => {
     async function checkAuth() {

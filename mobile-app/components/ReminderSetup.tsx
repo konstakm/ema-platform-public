@@ -81,10 +81,14 @@ export default function ReminderSetup() {
       )}
       {step === 'allow' && (
         <View style={styles.row}>
-          <TouchableOpacity style={[styles.primary, { backgroundColor: colors.ink }]} onPress={allow}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.primary, { backgroundColor: colors.ink }]}
+            onPress={allow}
+          >
             <Text style={[styles.primaryText, { color: colors.surface }]}>{t('reminders.allow.button')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.secondary} onPress={later}>
+          <TouchableOpacity accessibilityRole="button" style={styles.secondary} onPress={later}>
             <Text style={[styles.secondaryText, link]}>{t('reminders.later')}</Text>
           </TouchableOpacity>
         </View>
